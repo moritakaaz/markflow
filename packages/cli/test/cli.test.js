@@ -1355,7 +1355,7 @@ describe("parser", () => {
     const dir = await tempDir(t);
     const result = runCli(["--version"], dir);
     assert.equal(result.status, 0);
-    assert.equal(result.stdout.trim(), "0.4.5");
+    assert.equal(result.stdout.trim(), "0.5.0");
   });
 
   it("corrupt marker fails init with a clear error", async (t) => {

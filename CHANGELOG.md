@@ -4,6 +4,16 @@ All notable changes to Markflow will be noted here. The format is simple. Newest
 
 ## Unreleased
 
+## 0.5.0 - 2026-11-29
+
+- Add resume workflow for returning sessions
+- Add Done status for finished specs
+- Detect MCP servers during discovery
+- Make STACK.md table fit any project
+- Warn when index status differs from spec status
+- Add workflow trigger phrases to template AGENTS.md
+- Grow the CLI test suite to 103 tests
+
 ## 0.4.5 - 2026-11-28
 
 - Warn on deleted language lines
