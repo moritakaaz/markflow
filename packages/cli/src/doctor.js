@@ -286,7 +286,12 @@ export async function runDoctor(options) {
         "utf8"
       );
       const language = sectionLines(prdText, "Language");
-      if (language !== null && language.some(languageUnanswered)) {
+      const languageMissing =
+        language === null ||
+        !language.some((line) => line.includes("Conversation language")) ||
+        !language.some((line) => line.includes("Docs language")) ||
+        language.some(languageUnanswered);
+      if (languageMissing) {
         console.log("Warning Language not answered in markflow/docs/PRD.md");
         warnings.push("markflow/docs/PRD.md");
       }
