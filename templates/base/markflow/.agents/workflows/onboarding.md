@@ -12,9 +12,10 @@ Do not read when. The PRD is already filled. Use the other workflows instead.
 4. Ask who uses the product. Ask what each user must be able to do.
 5. Ask what the product must not do.
 6. Read the code to learn the stack and the layout. Use only what the code shows.
-7. Write PRD.md from the answers. Write ARCHITECTURE.md from the answers and from the code. Write the two language answers in PRD.md.
-8. Mark anything you do not know as TBD. Never invent a decision or an architecture detail.
-9. End with a list of open questions. The user answers them to clear the TBD marks.
+7. If there is no code yet, ask which language the user knows best. Write that language in ARCHITECTURE.md and STACK.md. If the user does not know, write TBD.
+8. Write PRD.md from the answers. Write ARCHITECTURE.md from the answers and from the code. Write the two language answers in PRD.md.
+9. Mark anything you do not know as TBD. Never invent a decision or an architecture detail.
+10. End with a list of open questions. The user answers them to clear the TBD marks.
 
 ## Rules
 

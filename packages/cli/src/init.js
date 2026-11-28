@@ -102,6 +102,24 @@ export async function runInit(options) {
   const minimal = options.minimal === true;
   const target = options.target || process.cwd();
   const context = await discover(target);
+  // A corrupt marker must fail loudly instead of being silently replaced.
+  const markerPath = join(target, "markflow/.markflow.json");
+  let markerRaw = null;
+  try {
+    markerRaw = await readFile(markerPath, "utf8");
+  } catch {
+    markerRaw = null;
+  }
+  if (markerRaw !== null) {
+    try {
+      JSON.parse(markerRaw);
+    } catch {
+      console.log(
+        "Error markflow/.markflow.json is not valid JSON. Fix the file or delete it, then run init again."
+      );
+      return { agent, copied: 0, ok: false, minimal };
+    }
+  }
   const srcDir = dirname(fileURLToPath(import.meta.url));
   const templatesDir = await findTemplatesDir();
   const markflowDest = join(target, "markflow");
@@ -116,8 +134,10 @@ export async function runInit(options) {
   }
   const archPath = join(markflowDest, "docs/ARCHITECTURE.md");
   const stackPath = join(markflowDest, "docs/STACK.md");
+  const mcpPath = join(markflowDest, "docs/MCP.md");
   const archExisted = await exists(archPath);
   const stackExisted = await exists(stackPath);
+  const mcpExisted = await exists(mcpPath);
   const createdPaths = [];
   const created = await copyDir(
     join(templatesDir, "markflow"),
@@ -151,13 +171,29 @@ export async function runInit(options) {
       await writeFile(stackPath, filled);
     }
   }
+  if (
+    context.mcpServers.length > 0 &&
+    !mcpExisted &&
+    (await exists(mcpPath))
+  ) {
+    const mcp = await readFile(mcpPath, "utf8");
+    const lines = context.mcpServers.map((s) => "- " + s);
+    await writeFile(
+      mcpPath,
+      mcp +
+        "\n## Detected servers\n\nDiscovery found these MCP servers.\n\n" +
+        lines.join("\n") +
+        "\n"
+    );
+  }
   const agentsSrc = join(templatesDir, "AGENTS.md");
   const agentsDest = join(target, "AGENTS.md");
   const rootFiles = {};
   let agentsText = "";
   try {
     await stat(agentsDest);
-    console.log("AGENTS.md already exists.");
+    console.log("Warning AGENTS.md already exists. Markflow left it alone.");
+    console.log("Add the router lines from the template yourself.");
     agentsText = await readFile(agentsDest, "utf8");
   } catch {
     const text = await readFile(agentsSrc, "utf8");
@@ -186,11 +222,8 @@ export async function runInit(options) {
   const pkg = JSON.parse(
     await readFile(join(srcDir, "../package.json"), "utf8")
   );
-  const markerPath = join(markflowDest, ".markflow.json");
   let marker = null;
-  try {
-    marker = JSON.parse(await readFile(markerPath, "utf8"));
-  } catch {
+  if (markerRaw === null) {
     marker = {
       cli: pkg.version,
       methodology: METHODOLOGY_VERSION,
@@ -200,6 +233,8 @@ export async function runInit(options) {
       files: {},
       rootFiles: {},
     };
+  } else {
+    marker = JSON.parse(markerRaw);
   }
   if (!marker.rootFiles) {
     marker.rootFiles = {};
@@ -217,6 +252,7 @@ export async function runInit(options) {
     manifests: context.manifests,
     monorepo: context.monorepo,
     dependencies: context.dependencies,
+    mcpServers: context.mcpServers || [],
   };
   // Record hashes only for files this run created.
   // A file the user wrote before init stays untracked,

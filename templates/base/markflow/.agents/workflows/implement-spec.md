@@ -11,3 +11,5 @@ Do not read when. The spec is not Approved yet. Review it first.
 3. Write code in small steps. Run tests often.
 4. Do not change code outside the spec scope.
 5. Stop and ask when the spec and the code disagree.
+6. Run the app or the tests. Tell the user the exact command or link to open. Check the result against the spec in plain words.
+7. After the build passes, mark the spec Done in the spec and in specs/index.md.

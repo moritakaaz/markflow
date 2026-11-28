@@ -152,10 +152,39 @@ function indexLists(indexText, name) {
 
 function findLinks(text) {
   const links = [];
-  const re = /\[[^\]]*\]\(([^)\s]+)\)/g;
+  const inlineRe = /\[[^\]]*\]\(([^)\s]+)\)/g;
   let match;
-  while ((match = re.exec(text)) !== null) {
+  while ((match = inlineRe.exec(text)) !== null) {
     links.push(match[1]);
+  }
+  // Reference style definitions, [label]: url, one per line.
+  const defs = new Map();
+  const defRe = /^\[([^\]]+)\]:\s*<?([^>\s]+)>?/gm;
+  while ((match = defRe.exec(text)) !== null) {
+    defs.set(match[1].trim().toLowerCase(), match[2]);
+  }
+  if (defs.size === 0) {
+    return links;
+  }
+  // Remove definitions and inline links, so the scan below
+  // only sees plain bracketed text.
+  const rest = text
+    .replace(/^\[([^\]]+)\]:\s*<?([^>\s]+)>?/gm, "")
+    .replace(/\[[^\]]*\]\(([^)\s]+)\)/g, "");
+  // Full [text][label], collapsed [text][], and shortcut [label].
+  // A label with no definition is plain text, not a link.
+  const refRe = /\[([^\]]+)\](?:\[([^\]]*)\])?/g;
+  while ((match = refRe.exec(rest)) !== null) {
+    let key;
+    if (match[2] === undefined || match[2] === "") {
+      key = match[1];
+    } else {
+      key = match[2];
+    }
+    const target = defs.get(key.trim().toLowerCase());
+    if (target) {
+      links.push(target);
+    }
   }
   return links;
 }
@@ -225,7 +254,25 @@ export async function runDoctor(options) {
         break;
       }
     }
-    const count = visible.split("TBD").length - 1;
+    // Marked instructions, <!-- markflow:instruction: ... -->.
+    // The text must stay inside the comment.
+    const markerRe = /<!--\s*markflow:instruction:\s*([\s\S]*?)\s*-->/g;
+    let markerMatch;
+    while ((markerMatch = markerRe.exec(text)) !== null) {
+      const inner = markerMatch[1].trim();
+      if (inner && visible.includes(inner)) {
+        console.log("Warning Instruction text left in " + rel);
+        warnings.push(rel);
+        break;
+      }
+    }
+    // The keyword rule names TBD as a word, so it is not a real TBD.
+    // Skip that line when counting.
+    const counted = visible
+      .split("\n")
+      .filter((line) => !line.includes("Keep these words in English"))
+      .join("\n");
+    const count = counted.split("TBD").length - 1;
     if (isTbdNow(rel)) {
       tbdNow += count;
     } else {
@@ -353,7 +400,8 @@ export async function runDoctor(options) {
         if (
           statusLines.length > 0 &&
           !statusLines.includes("Draft") &&
-          !statusLines.includes("Approved")
+          !statusLines.includes("Approved") &&
+          !statusLines.includes("Done")
         ) {
           console.log("Warning Unknown status in " + rel);
           warnings.push(rel);

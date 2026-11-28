@@ -24,6 +24,16 @@ Do not read when. You only need one specific spec. Open that spec directly inste
 - `.agents/mcp.json`. Master MCP config. Copy it to your AI tool location during sync. Do not put API keys here. Use env vars.
 - `.agents/workflows`. Step by step SOPs, from review spec to pre deploy check.
 
+## Levels
+
+Work has three levels. Pick the level by scope and risk.
+
+- Level 1 is for a small fix. It needs a short note, a code change, and a test run. It does not need a full spec. No workflow file covers it.
+- Level 2 is for a normal feature. It needs a spec, a code change, and tests. It needs a short review. Use create-feature.md, implement-spec.md, review-spec.md, and sync-docs.md.
+- Level 3 is for a large or risky feature. It needs a full spec, a review before coding, tests, and evidence. It may need an ADR. Use review-spec.md, implement-spec.md, and pre-deploy-check.md.
+
+Onboarding and resume are not leveled. Onboarding starts a new project. Resume starts a new session.
+
 ## Tasks and changes
 
 - `TASKS.md`. Active work and progress.

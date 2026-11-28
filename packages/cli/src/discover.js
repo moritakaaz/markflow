@@ -101,6 +101,28 @@ function parseComposerDeps(text) {
 
 const WORKSPACE_FILES = ["pnpm-workspace.yaml", "lerna.json"];
 
+const MCP_FILES = [".mcp.json", "mcp.json", ".cursor/mcp.json", ".vscode/mcp.json"];
+
+// Read MCP server names from config files at the project root.
+// Each file holds its servers under mcpServers.
+async function collectMcpServers(root) {
+  const servers = [];
+  for (const file of MCP_FILES) {
+    try {
+      const data = JSON.parse(await readFile(join(root, file), "utf8"));
+      const names = Object.keys(data.mcpServers || {});
+      for (const name of names) {
+        if (!servers.includes(name)) {
+          servers.push(name);
+        }
+      }
+    } catch {
+      // No file with this name, or it is not valid JSON.
+    }
+  }
+  return servers;
+}
+
 const CONFIG_PATTERNS = [
   "vitest.config.js",
   "vitest.config.ts",
@@ -286,12 +308,14 @@ export async function discover(root) {
   );
   const mode = stacks.length > 0 || hasFiles ? "brownfield" : "greenfield";
   const monorepo = workspaceEvidence.length > 0 || memberDirs.size > 1;
+  const mcpServers = await collectMcpServers(root);
   return {
     stack: stacks.length > 0 ? stacks[0].name : "TBD",
     stacks,
     manifests,
     configs,
     dependencies,
+    mcpServers,
     workspace: {
       detected: workspaceEvidence.length > 0,
       evidence: workspaceEvidence,

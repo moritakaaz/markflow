@@ -6,22 +6,22 @@ Do not read when. You only fix a small bug. That does not need an ADR.
 
 ## Decision
 
-<!-- Write the decision in one sentence. -->
+<!-- markflow:instruction: Write the decision in one sentence. -->
 
 ## Context
 
-<!-- Write why this decision was needed. Keep it short. -->
+<!-- markflow:instruction: Write why this decision was needed. Keep it short. -->
 
 ## Options considered
 
-<!-- List the options you considered. One line per option. -->
+<!-- markflow:instruction: List the options you considered. One line per option. -->
 
 - TBD
 
 ## Outcome
 
-<!-- Write what you picked and why. Write what you gave up. -->
+<!-- markflow:instruction: Write what you picked and why. Write what you gave up. -->
 
 ## Status
 
-<!-- Write Draft or Approved. -->
+<!-- markflow:instruction: Write Draft or Approved. -->

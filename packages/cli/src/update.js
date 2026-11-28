@@ -24,18 +24,46 @@ async function listFiles(dir, base, out) {
 
 // Files init fills from discovery. After init they belong to the user.
 // Update restores them when missing but never changes their content.
-const USER_OWNED = new Set(["docs/ARCHITECTURE.md", "docs/STACK.md"]);
+const USER_OWNED = new Set([
+  "docs/ARCHITECTURE.md",
+  "docs/STACK.md",
+  "docs/MCP.md",
+]);
 
 export async function runUpdate(options) {
   const preview = options && options.preview;
   const target = (options && options.target) || process.cwd();
   const markerPath = join(target, "markflow/.markflow.json");
-  let marker;
+  let markerText = null;
   try {
-    marker = JSON.parse(await readFile(markerPath, "utf8"));
+    markerText = await readFile(markerPath, "utf8");
   } catch {
+    markerText = null;
+  }
+  if (markerText === null) {
     console.log("No version marker found.");
     return { ok: false };
+  }
+  let marker;
+  try {
+    marker = JSON.parse(markerText);
+  } catch {
+    console.log(
+      "Error markflow/.markflow.json is not valid JSON. Fix the file or delete it, then run init again."
+    );
+    return { ok: false };
+  }
+  if (
+    marker.methodology &&
+    marker.methodology !== METHODOLOGY_VERSION
+  ) {
+    console.log(
+      "Note Marker methodology version " +
+        marker.methodology +
+        " differs from CLI version " +
+        METHODOLOGY_VERSION +
+        "."
+    );
   }
   const srcDir = dirname(fileURLToPath(import.meta.url));
   const templatesDir = await findTemplatesDir();

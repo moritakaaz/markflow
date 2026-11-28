@@ -8,6 +8,17 @@ All project context lives in the `markflow` folder. Do not create new Markdown f
 
 If the PRD is still the template, start with the onboarding workflow in `markflow/.agents/workflows/onboarding.md`. It interviews the user one question at a time and fills the first docs.
 
+If the PRD is already filled and this is a new session, start with the resume workflow in `markflow/.agents/workflows/resume.md`. The user says resume.
+
+What the user says.
+
+- Start onboarding. It runs `markflow/.agents/workflows/onboarding.md`.
+- Resume. It runs `markflow/.agents/workflows/resume.md`.
+- Review spec 01. It runs `markflow/.agents/workflows/review-spec.md`.
+- Implement spec 01. It runs `markflow/.agents/workflows/implement-spec.md`.
+- Sync docs. It runs `markflow/.agents/workflows/sync-docs.md`.
+- Pre-deploy check. It runs `markflow/.agents/workflows/pre-deploy-check.md`.
+
 Start with these files in order.
 
 1. Read `markflow/docs/PRD.md` to learn what this project is.
@@ -19,7 +30,7 @@ Start with these files in order.
 
 - Code is in English. Docs are in English for this template. Change the doc language in `markflow/docs/PRD.md` when the project needs another language. The Markflow repo itself is English only. Your project is not.
 - Use English in file and folder names too.
-- Keep these words in English in every doc. Status, Acceptance, Approved, Draft, and TBD. Doctor reads them. Write the rest in any language.
+- Keep these words in English in every doc. Status, Acceptance, Approved, Draft, Done, and TBD. Doctor reads them. Write the rest in any language.
 - Write short sentences. Write like you talk to a teammate. Avoid em dashes. Avoid colons in prose.
 - Keep commits small. One logical change per commit. Use the imperative mood. Keep the subject short and clear. Good examples are Add README and Fix typo in PRINCIPLES.
 - Do not invent architecture or decisions. If you do not know something, say so and ask. Do not overwrite user files without approval. Do not change code outside the scope of your task.

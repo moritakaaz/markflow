@@ -11,17 +11,15 @@ Docs use English for this template. Change the doc language in PRD when the proj
 
 ## 2. Naming
 
-<!-- Write your naming pattern here. Decide the case for files, functions, and constants. Then follow it everywhere. -->
-
-- Files. TBD
-- Functions. TBD
-- Constants. TBD
+- Files. Use kebab-case and English words.
+- Functions. Use camelCase and a verb first, like getUser or saveOrder.
+- Constants. Use upper snake case, like MAX_RETRIES.
 
 ## 3. Function format
 
-<!-- Write your function format here. Decide how long a function can be and how many tasks it should do. -->
-
 One function should do one task.
+
+Keep a function short enough to read at a glance. Pass data in through params. Return one result. If a function needs a comment to explain what it does, split it.
 
 ## 4. Comments
 
@@ -29,7 +27,7 @@ Write a comment only when logic is hard to follow without it. Use simple comment
 
 ## 5. File structure
 
-<!-- Write the order of parts in a file here. Decide what comes first, imports or constants or the main function. Then follow it. -->
+Put imports first. Then constants. Then the main function. Then helpers. Keep one topic per file. If a file grows past a few hundred lines, split it.
 
 ## 6. What to avoid
 

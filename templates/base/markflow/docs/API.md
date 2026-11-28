@@ -6,11 +6,11 @@ Do not read when. You work on code that does not touch the API.
 
 ## Auth
 
-<!-- Write how auth works. If there is no auth yet, write TBD. -->
+<!-- markflow:instruction: Write how auth works. If there is no auth yet, write TBD. -->
 
 ## Endpoints
 
-<!-- List each endpoint with method, path, request, and response. Keep each entry short. -->
+<!-- markflow:instruction: List each endpoint with method, path, request, and response. Keep each entry short. -->
 
 ### TBD
 
@@ -21,4 +21,4 @@ Do not read when. You work on code that does not touch the API.
 
 ## Rules
 
-<!-- Write the shared rules. Examples are error format and pagination. Do not repeat one endpoint detail here. -->
+<!-- markflow:instruction: Write the shared rules. Examples are error format and pagination. Do not repeat one endpoint detail here. -->
