@@ -4,7 +4,7 @@
 
 A universal documentation-driven development system for humans and AI agents.
 
-Markflow helps teams keep project intent in Markdown. It gives humans and AI agents the same source to work from. It does not build your app. It builds the docs, specs, and workflows around your app so work stays consistent.
+Markflow is built for solo builders first. It helps one person keep project intent in Markdown. Small teams can use it too. It gives humans and AI agents the same source to work from. It does not build your app. It builds the docs, specs, and workflows around your app so work stays consistent.
 
 ## What Markflow does
 

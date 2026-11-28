@@ -841,7 +841,7 @@ describe("doctor", () => {
     await runInit({ target: dir });
     const result = runCli(["doctor"], dir);
     assert.match(result.stdout, /19 TBD left to decide now\./);
-    assert.match(result.stdout, /34 TBD left for later\./);
+    assert.match(result.stdout, /33 TBD left for later\./);
     assert.ok(!result.stdout.includes("TBD left in docs"));
   });
 
@@ -864,7 +864,7 @@ describe("doctor", () => {
     );
     const result = runCli(["doctor"], dir);
     assert.match(result.stdout, /20 TBD left to decide now\./);
-    assert.match(result.stdout, /34 TBD left for later\./);
+    assert.match(result.stdout, /33 TBD left for later\./);
   });
 
   it("Done spec is not a draft and gets no warning", async (t) => {
@@ -891,14 +891,14 @@ describe("doctor", () => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
     const before = runCli(["doctor"], dir);
-    assert.match(before.stdout, /34 TBD left for later\./);
+    assert.match(before.stdout, /33 TBD left for later\./);
     await write(
       dir,
       "markflow/docs/EXTRA.md",
       "Keep these words in English in every doc. Status, Acceptance, Approved, Draft, Done, and TBD.\n"
     );
     const after = runCli(["doctor"], dir);
-    assert.match(after.stdout, /34 TBD left for later\./);
+    assert.match(after.stdout, /33 TBD left for later\./);
   });
 
   it("reference link to an existing file passes", async (t) => {

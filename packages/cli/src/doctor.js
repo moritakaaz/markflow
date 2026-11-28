@@ -266,11 +266,15 @@ export async function runDoctor(options) {
         break;
       }
     }
-    // The keyword rule names TBD as a word, so it is not a real TBD.
-    // Skip that line when counting.
+    // The keyword rule and the sources rule name TBD as a word,
+    // so they are not real TBD marks. Skip those lines when counting.
     const counted = visible
       .split("\n")
-      .filter((line) => !line.includes("Keep these words in English"))
+      .filter(
+        (line) =>
+          !line.includes("Keep these words in English") &&
+          !line.includes("What the code shows. Or TBD")
+      )
       .join("\n");
     const count = counted.split("TBD").length - 1;
     if (isTbdNow(rel)) {
