@@ -750,6 +750,72 @@ describe("doctor", () => {
     assert.match(counts.stdout, /1 specs, 0 draft\./);
   });
 
+  it("warns when index status differs from spec status", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(
+      dir,
+      "markflow/specs/01-test.md",
+      "# Test spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Status\n\nApproved\n"
+    );
+    await write(
+      dir,
+      "markflow/specs/index.md",
+      "# Specs Index\n\n| ID | File | Title | Status |\n|---|---|---|---|\n| 01 | 01-test.md | Test | Draft |\n"
+    );
+    const result = await runDoctor({ target: dir });
+    assert.equal(result.ok, true);
+    assert.ok(result.warnings.includes("markflow/specs/01-test.md"));
+  });
+
+  it("no warning when index status matches spec status", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(
+      dir,
+      "markflow/specs/01-test.md",
+      "# Test spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Status\n\nApproved\n"
+    );
+    await write(
+      dir,
+      "markflow/specs/index.md",
+      "# Specs Index\n\n| ID | File | Title | Status |\n|---|---|---|---|\n| 01 | 01-test.md | Test | Approved |\n"
+    );
+    const result = await runDoctor({ target: dir });
+    assert.equal(result.ok, true);
+    assert.ok(!result.warnings.includes("markflow/specs/01-test.md"));
+  });
+
+  it("STACK.md has no preset web rows", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    const text = await readFile(
+      join(dir, "markflow/docs/STACK.md"),
+      "utf8"
+    );
+    assert.ok(!text.includes("| Auth |"));
+    assert.ok(!text.includes("| Database |"));
+    assert.ok(!text.includes("| UI |"));
+  });
+
+  it("TASKS.md has a Done section with the move rule", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    const text = await readFile(join(dir, "markflow/TASKS.md"), "utf8");
+    assert.ok(text.includes("## Done"));
+    assert.ok(text.includes("Move a finished line here from Active"));
+  });
+
+  it("index guide has no In Progress status", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    const text = await readFile(
+      join(dir, "markflow/specs/index.md"),
+      "utf8"
+    );
+    assert.ok(!text.includes("In Progress"));
+  });
+
   it("approved spec with Draft in a note is not a draft", async (t) => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
@@ -840,7 +906,7 @@ describe("doctor", () => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
     const result = runCli(["doctor"], dir);
-    assert.match(result.stdout, /19 TBD left to decide now\./);
+    assert.match(result.stdout, /10 TBD left to decide now\./);
     assert.match(result.stdout, /33 TBD left for later\./);
     assert.ok(!result.stdout.includes("TBD left in docs"));
   });
@@ -851,7 +917,7 @@ describe("doctor", () => {
     const prd = await readFile(join(dir, "markflow/docs/PRD.md"), "utf8");
     await write(dir, "markflow/docs/PRD.md", prd + "\n<!-- TBD -->\n");
     const result = runCli(["doctor"], dir);
-    assert.match(result.stdout, /19 TBD left to decide now\./);
+    assert.match(result.stdout, /10 TBD left to decide now\./);
   });
 
   it("moves a real spec TBD into the now count", async (t) => {
@@ -863,7 +929,7 @@ describe("doctor", () => {
       "# 01 Test\n\n## Status\n\nDraft\n\nTBD\n"
     );
     const result = runCli(["doctor"], dir);
-    assert.match(result.stdout, /20 TBD left to decide now\./);
+    assert.match(result.stdout, /11 TBD left to decide now\./);
     assert.match(result.stdout, /33 TBD left for later\./);
   });
 

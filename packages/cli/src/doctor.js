@@ -140,6 +140,29 @@ function languageUnanswered(line) {
   return line.slice(dot + 1).trim() === "";
 }
 
+// The Status cell of the index row for one spec file, or null
+// when the row is missing or the cell is empty.
+function indexStatus(indexText, name) {
+  for (const line of indexText.split("\n")) {
+    if (!line.includes("|") || !indexLists(line, name)) {
+      continue;
+    }
+    const cells = line.split("|").map((cell) => cell.trim());
+    if (cells[0] === "") {
+      cells.shift();
+    }
+    if (cells[cells.length - 1] === "") {
+      cells.pop();
+    }
+    if (cells.length < 2 || cells[0] === "ID") {
+      continue;
+    }
+    const value = cells[cells.length - 1];
+    return value === "" ? null : value;
+  }
+  return null;
+}
+
 // A spec counts as listed only when its exact file name appears.
 // A substring match would also match old-login.md for login.md.
 // A path form such as specs/login.md also counts.
@@ -376,6 +399,22 @@ export async function runDoctor(options) {
       }
       if (!indexLists(indexText, name)) {
         console.log("Warning Spec not listed in index " + rel);
+        warnings.push(rel);
+      }
+      const specStatus =
+        status === null
+          ? null
+          : stripComments(status.join("\n"))
+              .split("\n")
+              .map((line) => line.trim())
+              .find((line) => line !== "") ?? null;
+      const listedStatus = indexStatus(indexText, name);
+      if (
+        specStatus !== null &&
+        listedStatus !== null &&
+        specStatus !== listedStatus
+      ) {
+        console.log("Warning Status differs between index and spec " + rel);
         warnings.push(rel);
       }
       const acceptance = sectionLines(text, "Acceptance");

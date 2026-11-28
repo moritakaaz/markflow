@@ -6,13 +6,10 @@ Do not read when. You only fix a bug in existing code. That does not change the 
 
 ## Libraries
 
-<!-- markflow:instruction: Add one row per library. Keep the reason short. -->
+<!-- markflow:instruction: Add one row per need. The need comes from the project, not from this table. Keep the reason short. -->
 
 | Need | Library | MCP server | Reason |
 |---|---|---|---|
-| Auth | TBD | TBD | TBD |
-| Database | TBD | TBD | TBD |
-| UI | TBD | TBD | TBD |
 
 ## How to choose
 

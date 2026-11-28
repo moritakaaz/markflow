@@ -16,6 +16,7 @@ Do not read when. The PRD is already filled. Use the other workflows instead.
 8. Write PRD.md from the answers. Write ARCHITECTURE.md from the answers and from the code. Write the two language answers in PRD.md.
 9. Mark anything you do not know as TBD. Never invent a decision or an architecture detail.
 10. End with a list of open questions. The user answers them to clear the TBD marks.
+11. Move the Finish onboarding line from Active to Done in TASKS.md.
 
 ## Rules
 

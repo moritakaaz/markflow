@@ -13,3 +13,4 @@ Do not read when. The spec is not Approved yet. Review it first.
 5. Stop and ask when the spec and the code disagree.
 6. Run the app or the tests. Tell the user the exact command or link to open. Check the result against the spec in plain words.
 7. After the build passes, mark the spec Done in the spec and in specs/index.md.
+8. Move the Build spec 01 line from Active to Done in TASKS.md.

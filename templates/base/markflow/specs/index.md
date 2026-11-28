@@ -6,7 +6,7 @@ Do not read when. You already know which spec you need. Open it directly.
 
 ## Status guide
 
-Draft means the spec is still being written. Approved means it is ready to build. In Progress means work has started. Done means it passed tests.
+Draft means the spec is still being written. Approved means it is ready to build. Done means it passed tests.
 
 ## Specs
 
