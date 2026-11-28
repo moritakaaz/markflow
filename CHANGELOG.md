@@ -4,6 +4,13 @@ All notable changes to Markflow will be noted here. The format is simple. Newest
 
 ## Unreleased
 
+## 0.4.4 - 2026-11-28
+
+- Fix conflicting file name rules in template AGENTS.md
+- Move English-only rules into their own section
+- Warn on empty language value
+- Grow the CLI test suite to 73 tests
+
 ## 0.4.3 - 2026-11-28
 
 - Warn on unknown status value
