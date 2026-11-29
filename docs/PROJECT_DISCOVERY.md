@@ -40,6 +40,10 @@ Brownfield means a repo that already has code and configs. Discovery matters mos
 
 Both modes use the same method. The only difference is how much context exists at the start.
 
+## Doctor drift checks
+
+Doctor runs discovery again and compares the result with the docs. It warns when the language line in ARCHITECTURE.md names a stack discovery did not find. It warns when a dependency listed in the Detected dependencies section of STACK.md is no longer in the project. Doctor only compares what discovery can see. It cannot check prose claims. A sentence that says the app uses one database while the code uses another stays unchecked.
+
 ## Output of discovery
 
 Discovery should produce a short summary. The summary lists the detected stack, the main folders, the test setup when it exists, and the open questions marked as TBD.

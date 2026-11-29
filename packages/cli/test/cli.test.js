@@ -1226,6 +1226,58 @@ describe("doctor", () => {
     assert.match(result.stdout, /Missing markflow\/.markflow\.json/);
     assert.ok(!result.stdout.includes("not valid JSON"));
   });
+
+  it("warns when ARCHITECTURE language differs from discovery", async (t) => {
+    const dir = await tempDir(t);
+    await write(dir, "package.json", "{}");
+    await runInit({ target: dir });
+    const arch = await readFile(
+      join(dir, "markflow/docs/ARCHITECTURE.md"),
+      "utf8"
+    );
+    await write(
+      dir,
+      "markflow/docs/ARCHITECTURE.md",
+      arch.replace("- Language. JavaScript", "- Language. Go")
+    );
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.match(
+      result.stdout,
+      /Language in ARCHITECTURE\.md differs from discovery/
+    );
+  });
+
+  it("warns when a listed dependency is gone from the project", async (t) => {
+    const dir = await tempDir(t);
+    await write(
+      dir,
+      "package.json",
+      JSON.stringify({ dependencies: { alpha: "^1.0.0" } })
+    );
+    await runInit({ target: dir });
+    await write(dir, "package.json", "{}");
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.match(
+      result.stdout,
+      /Dependency alpha listed in STACK\.md not found in project/
+    );
+  });
+
+  it("no drift warning when docs match discovery", async (t) => {
+    const dir = await tempDir(t);
+    await write(
+      dir,
+      "package.json",
+      JSON.stringify({ dependencies: { alpha: "^1.0.0" } })
+    );
+    await runInit({ target: dir });
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.ok(!result.stdout.includes("differs from discovery"));
+    assert.ok(!result.stdout.includes("not found in project"));
+  });
 });
 
 describe("update", () => {

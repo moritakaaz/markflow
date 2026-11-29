@@ -5,6 +5,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { findTemplatesDir } from "./templates.js";
 import { MINIMAL_REQUIRED } from "./minimal.js";
+import { discover } from "./discover.js";
 
 const REQUIRED = [
   "AGENTS.md",
@@ -398,6 +399,63 @@ export async function runDoctor(options) {
     } catch {
       // Missing PRD is already reported above.
     }
+  }
+  // Drift checks. Doctor runs discovery once and compares the docs
+  // against what discovery can see right now. Both checks warn only.
+  try {
+    const found = await discover(root);
+    if (!stillTemplate.includes("markflow/docs/ARCHITECTURE.md")) {
+      try {
+        const archText = await readFile(
+          join(root, "markflow/docs/ARCHITECTURE.md"),
+          "utf8"
+        );
+        const match = archText.match(/^- Language\. (.+)$/m);
+        const language = match ? match[1].trim() : "";
+        if (
+          language !== "" &&
+          !language.includes("TBD") &&
+          found.stacks.length > 0 &&
+          !found.stacks.some((s) => language.includes(s.name))
+        ) {
+          console.log(
+            "Warning Language in ARCHITECTURE.md differs from discovery"
+          );
+          warnings.push("markflow/docs/ARCHITECTURE.md");
+        }
+      } catch {
+        // Missing ARCHITECTURE.md is already reported above.
+      }
+    }
+    try {
+      const stackText = await readFile(
+        join(root, "markflow/docs/STACK.md"),
+        "utf8"
+      );
+      const listed = sectionLines(stackText, "Detected dependencies");
+      if (listed !== null) {
+        const names = found.dependencies.map((d) => d.name);
+        for (const line of listed) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith("- ")) {
+            continue;
+          }
+          const name = trimmed.slice(2).split(" from ")[0].trim();
+          if (name && !names.includes(name)) {
+            console.log(
+              "Warning Dependency " +
+                name +
+                " listed in STACK.md not found in project"
+            );
+            warnings.push("markflow/docs/STACK.md");
+          }
+        }
+      }
+    } catch {
+      // Missing STACK.md is already reported above.
+    }
+  } catch {
+    // Discovery failed, so skip the drift checks.
   }
   let specTotal = 0;
   let specDraft = 0;
