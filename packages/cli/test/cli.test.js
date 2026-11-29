@@ -1278,6 +1278,76 @@ describe("doctor", () => {
     assert.ok(!result.stdout.includes("differs from discovery"));
     assert.ok(!result.stdout.includes("not found in project"));
   });
+
+  it("warns when a listed implementation file is missing", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(
+      dir,
+      "markflow/specs/01-test.md",
+      "# Test spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Implementation\n\n- src/missing.js\n\n## Tests\n\nnpm test\n\n## Status\n\nDraft\n"
+    );
+    const index = await readFile(
+      join(dir, "markflow/specs/index.md"),
+      "utf8"
+    );
+    await write(dir, "markflow/specs/index.md", index + "\n01-test.md\n");
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.match(
+      result.stdout,
+      /Implementation file missing in markflow\/specs\/01-test\.md src\/missing\.js/
+    );
+  });
+
+  it("warns when a listed test file is missing", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(
+      dir,
+      "markflow/specs/01-test.md",
+      "# Test spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Tests\n\n- test/missing.test.js\n\n## Status\n\nDraft\n"
+    );
+    const index = await readFile(
+      join(dir, "markflow/specs/index.md"),
+      "utf8"
+    );
+    await write(dir, "markflow/specs/index.md", index + "\n01-test.md\n");
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.match(
+      result.stdout,
+      /Test file missing in markflow\/specs\/01-test\.md test\/missing\.test\.js/
+    );
+  });
+
+  it("no warning when listed implementation and test files exist", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(dir, "src/app.js", "console.log('app');\n");
+    await write(dir, "test/app.test.js", "import test from 'node:test';\n");
+    await write(
+      dir,
+      "markflow/specs/01-test.md",
+      "# Test spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Implementation\n\n- src/app.js\n\n## Tests\n\n- test/app.test.js\n\n## Status\n\nDraft\n"
+    );
+    const index = await readFile(
+      join(dir, "markflow/specs/index.md"),
+      "utf8"
+    );
+    await write(dir, "markflow/specs/index.md", index + "\n01-test.md\n");
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.ok(!result.stdout.includes("file missing in"));
+  });
+
+  it("spec template adds no new TBD to a fresh init", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    const result = runCli(["doctor"], dir);
+    assert.match(result.stdout, /10 TBD left to decide now\./);
+    assert.match(result.stdout, /33 TBD left for later\./);
+  });
 });
 
 describe("update", () => {

@@ -128,6 +128,52 @@ function sectionLines(text, heading) {
   return out;
 }
 
+// A line looks like a path when it starts with a letter, a dot, or a
+// slash, and it holds a slash or ends with a code or test extension.
+// A plain sentence or a command such as npm test is not a path.
+const PATH_EXTS = [
+  ".js",
+  ".ts",
+  ".jsx",
+  ".tsx",
+  ".mjs",
+  ".cjs",
+  ".py",
+  ".go",
+  ".rs",
+  ".java",
+  ".kt",
+  ".rb",
+  ".php",
+  ".cs",
+  ".sh",
+  ".json",
+  ".yaml",
+  ".yml",
+  ".toml",
+  ".sql",
+  ".html",
+  ".css",
+  ".md",
+];
+
+function looksLikePath(line) {
+  const trimmed = line
+    .trim()
+    .replace(/^[-*]\s+/, "")
+    .replace(/^\d+\.\s+/, "");
+  if (!/^[A-Za-z._/]/.test(trimmed)) {
+    return null;
+  }
+  if (trimmed.includes("/")) {
+    return trimmed;
+  }
+  if (PATH_EXTS.some((ext) => trimmed.endsWith(ext))) {
+    return trimmed;
+  }
+  return null;
+}
+
 // A language line is unanswered when it still says TBD or when the
 // value after the label is empty.
 function languageUnanswered(line) {
@@ -509,6 +555,33 @@ export async function runDoctor(options) {
         if (cases.length === 0) {
           console.log("Warning Empty acceptance in " + rel);
           warnings.push(rel);
+        }
+      }
+      // Traceability. A listed code or test file must exist on disk.
+      // Empty sections warn nothing. Lines that are not paths are skipped.
+      for (const [heading, label] of [
+        ["Implementation", "Implementation file missing in "],
+        ["Tests", "Test file missing in "],
+      ]) {
+        const section = sectionLines(text, heading);
+        if (section === null) {
+          continue;
+        }
+        const lines = stripComments(section.join("\n"))
+          .split("\n")
+          .map((line) => line.trim())
+          .filter((line) => line !== "");
+        for (const line of lines) {
+          const path = looksLikePath(line);
+          if (path === null) {
+            continue;
+          }
+          try {
+            await stat(join(root, path));
+          } catch {
+            console.log("Warning " + label + rel + " " + path);
+            warnings.push(rel);
+          }
         }
       }
       if (

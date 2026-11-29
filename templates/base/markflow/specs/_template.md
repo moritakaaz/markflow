@@ -28,6 +28,14 @@ Do not read when. You implement a spec that already exists. Open that spec inste
 
 <!-- markflow:instruction: Write how you will test this feature. List the main cases. -->
 
+## Implementation
+
+<!-- markflow:instruction: List the code files this spec touches. One path per line. -->
+
+## Tests
+
+<!-- markflow:instruction: List the test files or commands that prove this spec. One per line. -->
+
 ## Status
 
 Draft
