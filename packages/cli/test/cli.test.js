@@ -1957,9 +1957,9 @@ describe("update", () => {
     await writeFile(markerPath, JSON.stringify(marker, null, 2));
     const result = runCli(["update"], dir);
     assert.equal(result.status, 0);
-    assert.match(result.stdout, /Migrated marker from 0\.1\.0 to 0\.6\.0/);
+    assert.match(result.stdout, /Migrated marker from 0\.1\.0 to 0\.7\.0/);
     const after = JSON.parse(await readFile(markerPath, "utf8"));
-    assert.equal(after.methodology, "0.6.0");
+    assert.equal(after.methodology, "0.7.0");
   });
 
   it("preview prints the migrated line and changes no files", async (t) => {
@@ -1972,7 +1972,7 @@ describe("update", () => {
     await rm(join(dir, "markflow/docs/PRD.md"));
     const result = runCli(["update", "--preview"], dir);
     assert.equal(result.status, 0);
-    assert.match(result.stdout, /Migrated marker from 0\.1\.0 to 0\.6\.0/);
+    assert.match(result.stdout, /Migrated marker from 0\.1\.0 to 0\.7\.0/);
     await assert.rejects(readFile(join(dir, "markflow/docs/PRD.md"), "utf8"));
     const after = JSON.parse(await readFile(markerPath, "utf8"));
     assert.equal(after.methodology, "0.1.0");
@@ -2019,7 +2019,7 @@ describe("parser", () => {
     const dir = await tempDir(t);
     const result = runCli(["--version"], dir);
     assert.equal(result.status, 0);
-    assert.equal(result.stdout.trim(), "0.6.0");
+    assert.equal(result.stdout.trim(), "0.7.0");
   });
 
   it("corrupt marker fails init with a clear error", async (t) => {

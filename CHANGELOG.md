@@ -4,6 +4,18 @@ All notable changes to Markflow will be noted here. The format is simple. Newest
 
 ## Unreleased
 
+## 0.7.0 - 2026-11-29
+
+- Add migration notes for 0.6.0
+- Check whole stack in drift detection
+- Add strict mode to doctor
+- Generate per app docs for monorepos
+- Check test references implementation
+- Mark verified specs in doctor
+- Fix onboarding language step
+- Record live agent workflow test
+- Grow the CLI test suite to 143 tests
+
 ## 0.6.0 - 2026-11-29
 
 - Fix doctor passing a corrupt marker
