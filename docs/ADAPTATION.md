@@ -30,6 +30,8 @@ Level 3 is for a large or risky feature. It needs a full spec, a review before c
 
 The level is set by scope and risk, not by who does the work. A human and an AI agent follow the same levels.
 
+Test each workflow with a real AI agent. See docs/AGENT_TESTING.md for the steps.
+
 ## Monorepo and multi language projects
 
 A monorepo can hold more than one app and more than one language. Markflow handles it by scoping docs per area. Each area can have its own specs and tasks. Shared decisions go in the top level docs.
