@@ -158,7 +158,18 @@ export async function runInit(options) {
   if (context.stacks.length > 0) {
     if (!archExisted) {
       const arch = await readFile(archPath, "utf8");
-      await writeFile(archPath, fillArchitecture(arch, context));
+      let filled = fillArchitecture(arch, context);
+      if (
+        context.monorepo &&
+        context.members &&
+        context.members.length > 0
+      ) {
+        const lines = context.members.map(
+          (m) => "- " + m.dir + ". " + m.stacks.join(", ") + "."
+        );
+        filled += "\n## Apps\n\n" + lines.join("\n") + "\n";
+      }
+      await writeFile(archPath, filled);
     }
     if (!stackExisted && (await exists(stackPath))) {
       const stack = await readFile(stackPath, "utf8");

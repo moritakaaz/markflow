@@ -503,6 +503,35 @@ export async function runDoctor(options) {
   } catch {
     // Discovery failed, so skip the drift checks.
   }
+  // Monorepo apps. A listed app dir must still exist on disk.
+  if (!stillTemplate.includes("markflow/docs/ARCHITECTURE.md")) {
+    try {
+      const archText = await readFile(
+        join(root, "markflow/docs/ARCHITECTURE.md"),
+        "utf8"
+      );
+      const apps = sectionLines(archText, "Apps");
+      if (apps !== null) {
+        for (const line of apps) {
+          const match = line.trim().match(/^-\s*([^\s.]+)/);
+          if (!match) {
+            continue;
+          }
+          const dir = match[1];
+          try {
+            await stat(join(root, dir));
+          } catch {
+            console.log(
+              "Warning App " + dir + " listed in ARCHITECTURE.md not found"
+            );
+            warnings.push("markflow/docs/ARCHITECTURE.md");
+          }
+        }
+      }
+    } catch {
+      // Missing ARCHITECTURE.md is already reported above.
+    }
+  }
   let specTotal = 0;
   let specDraft = 0;
   try {

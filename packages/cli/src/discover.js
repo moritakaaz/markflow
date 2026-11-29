@@ -165,6 +165,7 @@ export async function discover(root) {
   const configs = [];
   const workspaceEvidence = [];
   const memberDirs = new Set();
+  const memberStacks = new Map();
   const dependencies = [];
   const seen = new Set();
   const seenDeps = new Set();
@@ -236,6 +237,13 @@ export async function discover(root) {
         addStack(name, childRel, confidence);
         if (rel) {
           memberDirs.add(rel.split("/").slice(0, 2).join("/"));
+        }
+        if (rel.startsWith("packages/") || rel.startsWith("apps/")) {
+          const member = rel.split("/").slice(0, 2).join("/");
+          if (!memberStacks.has(member)) {
+            memberStacks.set(member, new Set());
+          }
+          memberStacks.get(member).add(name);
         }
         await collectDeps(entry.name, join(dir, entry.name), childRel);
       }
@@ -315,6 +323,10 @@ export async function discover(root) {
     manifests,
     configs,
     dependencies,
+    members: [...memberStacks.entries()].map(([dir, names]) => ({
+      dir,
+      stacks: [...names],
+    })),
     mcpServers,
     workspace: {
       detected: workspaceEvidence.length > 0,

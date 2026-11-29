@@ -168,6 +168,19 @@ describe("discover", () => {
     const result = await discover(dir);
     assert.deepEqual(result.mcpServers, []);
   });
+
+  it("returns members with their stacks", async (t) => {
+    const dir = await tempDir(t);
+    await write(dir, "apps/web/package.json", "{}");
+    await write(dir, "apps/api/go.mod", "module demo");
+    const result = await discover(dir);
+    assert.equal(result.monorepo, true);
+    const byDir = new Map(
+      result.members.map((m) => [m.dir, m.stacks])
+    );
+    assert.deepEqual(byDir.get("apps/web"), ["JavaScript"]);
+    assert.deepEqual(byDir.get("apps/api"), ["Go"]);
+  });
 });
 
 describe("init", () => {
@@ -524,6 +537,31 @@ describe("init", () => {
     const mcp = await readFile(join(dir, "markflow/docs/MCP.md"), "utf8");
     assert.ok(mcp.includes("- TBD. Purpose. TBD. Env needed. TBD."));
     assert.ok(!mcp.includes("Detected servers"));
+  });
+
+  it("init in a monorepo writes the Apps section", async (t) => {
+    const dir = await tempDir(t);
+    await write(dir, "apps/web/package.json", "{}");
+    await write(dir, "apps/api/package.json", "{}");
+    await runInit({ target: dir });
+    const arch = await readFile(
+      join(dir, "markflow/docs/ARCHITECTURE.md"),
+      "utf8"
+    );
+    assert.ok(arch.includes("## Apps"));
+    assert.ok(arch.includes("- apps/web. JavaScript."));
+    assert.ok(arch.includes("- apps/api. JavaScript."));
+  });
+
+  it("single app project gets no Apps section", async (t) => {
+    const dir = await tempDir(t);
+    await write(dir, "package.json", "{}");
+    await runInit({ target: dir });
+    const arch = await readFile(
+      join(dir, "markflow/docs/ARCHITECTURE.md"),
+      "utf8"
+    );
+    assert.ok(!arch.includes("## Apps"));
   });
 
   it("half finished init restores files and keeps user files", async (t) => {
@@ -1409,6 +1447,20 @@ describe("doctor", () => {
     assert.match(
       result.stdout,
       /Empty acceptance in markflow\/specs\/01-test\.md/
+    );
+  });
+
+  it("doctor warns when a listed app dir is gone", async (t) => {
+    const dir = await tempDir(t);
+    await write(dir, "apps/web/package.json", "{}");
+    await write(dir, "apps/api/package.json", "{}");
+    await runInit({ target: dir });
+    await rm(join(dir, "apps/api"), { recursive: true, force: true });
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.match(
+      result.stdout,
+      /App apps\/api listed in ARCHITECTURE\.md not found/
     );
   });
 
