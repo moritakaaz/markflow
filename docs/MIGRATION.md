@@ -4,6 +4,12 @@ This file explains what update does when a project moves to a newer version. Rea
 
 Update restores missing files. It updates files you did not change. It never overwrites a file you changed. ARCHITECTURE.md, STACK.md, and MCP.md are user owned. Update only restores them when they are missing. Run doctor after update and read the warnings.
 
+## 0.6.0
+
+- Update adds the new spec sections, the per app docs, and the testing guide. ARCHITECTURE.md and STACK.md stay user owned.
+- Doctor now errors on a corrupt marker and warns when docs drift from discovery.
+- Check by hand. Add Implementation and Tests to specs you wrote by hand.
+
 ## 0.5.0
 
 - Update adds the resume workflow and the Done status to the template.
