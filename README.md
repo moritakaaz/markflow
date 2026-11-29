@@ -58,6 +58,14 @@ Run `update --preview` to see what would change before update runs.
 
 Run `--help` to see all commands and flags. Run `--version` to see the CLI version.
 
+## Small projects
+
+Use `init --minimal` for a small project. It creates 7 files instead of 33. You still get onboarding, specs, and doctor.
+
+Run plain `init` later to upgrade to the full set. Files you already filled stay as they are.
+
+Skip Markflow for a one off script you will never open again.
+
 ## Quick start
 
 1. Run init in your repo.
