@@ -2,6 +2,16 @@
 
 This file is a guide to test each workflow with a real AI agent. Read it when you change a workflow or add a new one. Do not read it when you only use the workflows. Just run them.
 
+## Last tested
+
+Tested on 2026-11-29 with Markflow 0.6.0, in a scratch project called task-list in /tmp. An AI agent ran the test by following the workflows, not a human with a specific agent tool.
+
+- Init. Pass. The docs layer was created and doctor passed on the fresh project.
+- Onboarding. Pass. The PRD and ARCHITECTURE were filled from the answers. One thing broke. Step 7 said to write the language in STACK.md, but the STACK.md template has no slot for it. The workflow step was fixed to write the language in ARCHITECTURE.md only.
+- Review spec. Pass. The review found nothing missing. The spec moved from Draft to Approved.
+- Implement spec. Pass. The feature was built. All 3 tests passed. The spec moved to Done. Doctor found no issues and counted 1 spec verified.
+- Doctor. Pass. 0 errors, 0 warnings, 1 spec verified.
+
 ## How to test
 
 Use a small test project. Run init in it first. Test one workflow at a time. Say the exact words. Check the result against the list. A workflow passes only when every check in its list passes. Write down what failed before you fix anything.
