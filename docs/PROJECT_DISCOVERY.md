@@ -42,7 +42,7 @@ Both modes use the same method. The only difference is how much context exists a
 
 ## Doctor drift checks
 
-Doctor runs discovery again and compares the result with the docs. It warns when the language line in ARCHITECTURE.md names a stack discovery did not find. It warns when a dependency listed in the Detected dependencies section of STACK.md is no longer in the project. Doctor only compares what discovery can see. It cannot check prose claims. A sentence that says the app uses one database while the code uses another stays unchecked.
+Doctor runs discovery again and compares the result with the docs. It warns when the language line in ARCHITECTURE.md names a stack discovery did not find. It warns when a dependency listed in the Detected dependencies section of STACK.md is no longer in the project. Doctor only compares what discovery can see. It cannot check prose claims. A sentence that says the app uses one database while the code uses another stays unchecked. Doctor also checks that a test file names the code it tests. It reads the test file and looks for the code file name. It cannot check that the code is correct. A test that names the code but tests the wrong thing stays unchecked.
 
 ## Output of discovery
 
