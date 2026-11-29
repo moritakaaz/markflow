@@ -10,7 +10,7 @@ import { runUpdate } from "./update.js";
 const HELP = [
   "Usage",
   "  markflow init [--agent generic|claude|codex|cursor|copilot] [--minimal]",
-  "  markflow doctor",
+  "  markflow doctor [--strict]",
   "  markflow update [--preview]",
   "  markflow --help",
   "  markflow --version",
@@ -43,7 +43,7 @@ if (args.length === 0) {
 } else if (args[0] === "--version" || args[0] === "-v") {
   await printVersion();
 } else if (args[0] === "doctor") {
-  const result = await runDoctor();
+  const result = await runDoctor({ strict: args.includes("--strict") });
   process.exitCode = result.ok ? 0 : 1;
 } else if (args[0] === "update") {
   const result = await runUpdate({ preview: args.includes("--preview") });
