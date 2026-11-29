@@ -73,10 +73,13 @@ export async function runUpdate(options) {
   const rels = [];
   await listFiles(join(templatesDir, "markflow"), join(templatesDir, "markflow"), rels);
   const templateSet = new Set(rels);
+  // The per app templates live under apps/_template. They are
+  // a source, not a folder in the user project, so update
+  // never syncs them as files.
   const syncRels =
     marker.minimal === true
       ? rels.filter((rel) => MINIMAL_FILES.includes("markflow/" + rel))
-      : rels;
+      : rels.filter((rel) => !rel.startsWith("apps/_template/"));
   let updated = 0;
   let restored = 0;
   let skipped = 0;
@@ -131,11 +134,48 @@ export async function runUpdate(options) {
       .join(projectName);
     await sync(rel, join(target, "markflow", rel), templateText, stored, files, USER_OWNED.has(rel));
   }
+  // A per app file is tracked in the marker but has no matching
+  // template rel. Restore it from the per app template when it
+  // is missing. A file that still exists is kept as it is.
+  const appFileRe =
+    /^apps\/([^/]+\/[^/]+)\/(README\.md|TASKS\.md|specs\/index\.md|specs\/_template\.md)$/;
   for (const rel of Object.keys(stored)) {
-    if (!templateSet.has(rel)) {
-      console.log("Kept " + rel + ", no longer in template.");
-      kept += 1;
+    if (templateSet.has(rel)) {
+      continue;
     }
+    const appMatch = rel.match(appFileRe);
+    if (appMatch) {
+      let current = null;
+      try {
+        current = await readFile(join(target, "markflow", rel), "utf8");
+      } catch {
+        current = null;
+      }
+      if (current === null) {
+        const templateText = (
+          await readFile(
+            join(templatesDir, "markflow/apps/_template", appMatch[2]),
+            "utf8"
+          )
+        )
+          .split("{{project_name}}")
+          .join(appMatch[1]);
+        await sync(
+          rel,
+          join(target, "markflow", rel),
+          templateText,
+          stored,
+          files,
+          false
+        );
+      } else {
+        console.log("Kept " + rel + ", no longer in template.");
+        kept += 1;
+      }
+      continue;
+    }
+    console.log("Kept " + rel + ", no longer in template.");
+    kept += 1;
   }
   const agentsTemplate = (await readFile(join(templatesDir, "AGENTS.md"), "utf8"))
     .split("{{project_name}}")

@@ -26,7 +26,7 @@ Level 1 is for a small fix. The change is tiny and low risk. It needs a short no
 
 Level 2 is for a normal feature. It needs a spec, a code change, and tests. It needs a short review.
 
-Level 3 is for a large or risky feature. It needs a full spec, a review before coding, tests, and evidence of verification. It may need an ADR when it changes architecture.
+Level 3 is for a large or risky feature. It needs a full spec, a review before coding, tests, and evidence of verification. It may need an ADR when it changes architecture. See docs/VERIFICATION.md for what a verified spec means.
 
 The level is set by scope and risk, not by who does the work. A human and an AI agent follow the same levels.
 
@@ -34,7 +34,7 @@ Test each workflow with a real AI agent. See docs/AGENT_TESTING.md for the steps
 
 ## Monorepo and multi language projects
 
-A monorepo can hold more than one app and more than one language. Markflow handles it by scoping docs per area. Each area can have its own specs and tasks. Shared decisions go in the top level docs.
+A monorepo can hold more than one app and more than one language. Markflow handles it by scoping docs per area. Init creates a folder per app under markflow/apps, with its own README, TASKS.md, specs, and spec template. Each area can have its own specs and tasks. Shared decisions go in the top level docs.
 
 Do not force one stack on the whole monorepo. Let each area keep its own context.
 

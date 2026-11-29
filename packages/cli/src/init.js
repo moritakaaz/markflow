@@ -33,6 +33,11 @@ async function copyDir(src, dest, projectName, base, createdPaths, filter) {
     const destPath = join(dest, entry.name);
     if (entry.isDirectory()) {
       const dirRel = destPath.slice(base.length + 1);
+      // The per app templates live under apps/_template.
+      // Init copies them per member below, never as a folder.
+      if (dirRel === "apps") {
+        continue;
+      }
       if (!underFilter(filter, dirRel)) {
         continue;
       }
@@ -204,6 +209,41 @@ export async function runInit(options) {
         lines.join("\n") +
         "\n"
     );
+  }
+  // Per app docs. In a monorepo each member gets its own small
+  // README, TASKS.md, specs index, and spec template.
+  // Init never overwrites a file that already exists.
+  if (
+    context.monorepo &&
+    context.members &&
+    context.members.length > 0 &&
+    !minimal
+  ) {
+    const appFiles = [
+      "README.md",
+      "TASKS.md",
+      "specs/index.md",
+      "specs/_template.md",
+    ];
+    for (const member of context.members) {
+      for (const file of appFiles) {
+        const dest = join(markflowDest, "apps", member.dir, file);
+        try {
+          await stat(dest);
+          continue;
+        } catch {
+          // File does not exist yet, so init can create it.
+        }
+        const text = await readFile(
+          join(templatesDir, "markflow/apps/_template", file),
+          "utf8"
+        );
+        const replaced = text.split("{{project_name}}").join(member.dir);
+        await mkdir(dirname(dest), { recursive: true });
+        await writeFile(dest, replaced);
+        createdPaths.push("apps/" + member.dir + "/" + file);
+      }
+    }
   }
   const agentsSrc = join(templatesDir, "AGENTS.md");
   const agentsDest = join(target, "AGENTS.md");
