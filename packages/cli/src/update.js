@@ -53,13 +53,11 @@ export async function runUpdate(options) {
     );
     return { ok: false };
   }
-  if (
-    marker.methodology &&
-    marker.methodology !== METHODOLOGY_VERSION
-  ) {
+  const oldMethodology = marker.methodology;
+  if (oldMethodology && oldMethodology !== METHODOLOGY_VERSION) {
     console.log(
       "Note Marker methodology version " +
-        marker.methodology +
+        oldMethodology +
         " differs from CLI version " +
         METHODOLOGY_VERSION +
         "."
@@ -157,6 +155,15 @@ export async function runUpdate(options) {
       ? file.frontmatter + "\n" + agentsText
       : agentsText;
     await sync(file.path, join(target, file.path), content, storedRoot, rootFiles);
+  }
+  if (oldMethodology && oldMethodology !== METHODOLOGY_VERSION) {
+    console.log(
+      "Note Migrated marker from " +
+        oldMethodology +
+        " to " +
+        METHODOLOGY_VERSION +
+        "."
+    );
   }
   if (preview) {
     console.log("Preview only, no files changed.");
