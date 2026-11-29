@@ -4,7 +4,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -564,6 +564,42 @@ describe("init", () => {
     assert.ok(!arch.includes("## Apps"));
   });
 
+  it("init in a monorepo creates per app folders", async (t) => {
+    const dir = await tempDir(t);
+    await write(dir, "apps/web/package.json", "{}");
+    await write(dir, "apps/api/package.json", "{}");
+    await runInit({ target: dir });
+    for (const app of ["apps/web", "apps/api"]) {
+      for (const file of [
+        "README.md",
+        "TASKS.md",
+        "specs/index.md",
+        "specs/_template.md",
+      ]) {
+        const text = await readFile(
+          join(dir, "markflow/apps", app, file),
+          "utf8"
+        );
+        assert.ok(text.length > 0);
+      }
+      const readme = await readFile(
+        join(dir, "markflow/apps", app, "README.md"),
+        "utf8"
+      );
+      assert.ok(readme.includes(app));
+    }
+    await assert.rejects(
+      readFile(join(dir, "markflow/apps/_template/README.md"), "utf8")
+    );
+  });
+
+  it("single app project creates no per app folder", async (t) => {
+    const dir = await tempDir(t);
+    await write(dir, "package.json", "{}");
+    await runInit({ target: dir });
+    await assert.rejects(stat(join(dir, "markflow/apps")));
+  });
+
   it("half finished init restores files and keeps user files", async (t) => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
@@ -1014,10 +1050,11 @@ describe("doctor", () => {
   it("Done spec is not a draft and gets no warning", async (t) => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
+    await write(dir, "src/app.js", "console.log('app');\n");
     await write(
       dir,
       "markflow/specs/01-done.md",
-      "# Done spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Tests\n\nnpm test\n\n## Status\n\nDone\n"
+      "# Done spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Implementation\n\n- src/app.js\n\n## Tests\n\nnpm test\n\n## Status\n\nDone\n"
     );
     const index = await readFile(
       join(dir, "markflow/specs/index.md"),
@@ -1317,6 +1354,119 @@ describe("doctor", () => {
     assert.ok(!result.stdout.includes("not found in project"));
   });
 
+  it("warns when the language line misses a detected stack", async (t) => {
+    const dir = await tempDir(t);
+    await write(dir, "package.json", "{}");
+    await write(dir, "pyproject.toml", "[project]\nname = \"demo\"\n");
+    await runInit({ target: dir });
+    const arch = await readFile(
+      join(dir, "markflow/docs/ARCHITECTURE.md"),
+      "utf8"
+    );
+    await write(
+      dir,
+      "markflow/docs/ARCHITECTURE.md",
+      arch.replace(/^- Language\. .+$/m, "- Language. JavaScript")
+    );
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.match(
+      result.stdout,
+      /Stack Python detected but not listed in ARCHITECTURE\.md/
+    );
+    assert.ok(!result.stdout.includes("differs from discovery"));
+  });
+
+  it("no completeness warning when the language line names every stack", async (t) => {
+    const dir = await tempDir(t);
+    await write(dir, "package.json", "{}");
+    await write(dir, "pyproject.toml", "[project]\nname = \"demo\"\n");
+    await runInit({ target: dir });
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.ok(!result.stdout.includes("detected but not listed"));
+  });
+
+  it("strict mode fails the check on warnings", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    const result = await runDoctor({ target: dir, strict: true });
+    assert.equal(result.ok, false);
+    assert.ok(result.warnings.length > 0);
+    const cli = runCli(["doctor", "--strict"], dir);
+    assert.equal(cli.status, 1);
+    assert.match(cli.stdout, /Strict mode, warnings fail the check/);
+  });
+
+  it("strict mode passes a clean project", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    const prd = await readFile(join(dir, "markflow/docs/PRD.md"), "utf8");
+    await write(
+      dir,
+      "markflow/docs/PRD.md",
+      prd
+        .replace(
+          "- Conversation language. TBD",
+          "- Conversation language. English"
+        )
+        .replace("- Docs language. TBD", "- Docs language. English")
+    );
+    const arch = await readFile(
+      join(dir, "markflow/docs/ARCHITECTURE.md"),
+      "utf8"
+    );
+    await write(dir, "markflow/docs/ARCHITECTURE.md", arch + "\nFilled.\n");
+    const tasks = await readFile(join(dir, "markflow/TASKS.md"), "utf8");
+    await write(dir, "markflow/TASKS.md", tasks + "\nFilled.\n");
+    const result = await runDoctor({ target: dir, strict: true });
+    assert.equal(result.ok, true);
+  });
+
+  it("normal mode still passes with warnings only", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    const result = await runDoctor({ target: dir });
+    assert.equal(result.ok, true);
+    assert.ok(result.warnings.length > 0);
+  });
+
+  it("doctor reports a missing per app TASKS.md", async (t) => {
+    const dir = await tempDir(t);
+    await write(dir, "apps/web/package.json", "{}");
+    await write(dir, "apps/api/package.json", "{}");
+    await runInit({ target: dir });
+    await rm(join(dir, "markflow/apps/apps/api/TASKS.md"));
+    const result = await runDoctor({ target: dir });
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.includes("markflow/apps/apps/api/TASKS.md"));
+  });
+
+  it("doctor checks listing for a per app spec", async (t) => {
+    const dir = await tempDir(t);
+    await write(dir, "apps/web/package.json", "{}");
+    await write(dir, "apps/api/package.json", "{}");
+    await runInit({ target: dir });
+    await write(
+      dir,
+      "markflow/apps/apps/api/specs/01-api.md",
+      "# API spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Status\n\nDraft\n"
+    );
+    const result = await runDoctor({ target: dir });
+    assert.ok(
+      result.warnings.includes("markflow/apps/apps/api/specs/01-api.md")
+    );
+  });
+
+  it("fresh init still reports 10 TBD now and 33 TBD later", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.match(result.stdout, /Info 10 TBD left to decide now\./);
+    assert.match(result.stdout, /Info 33 TBD left for later\./);
+  });
+
   it("warns when a listed implementation file is missing", async (t) => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
@@ -1377,6 +1527,75 @@ describe("doctor", () => {
     const result = runCli(["doctor"], dir);
     assert.equal(result.status, 0);
     assert.ok(!result.stdout.includes("file missing in"));
+  });
+
+  it("no linkage warning when the test names the implementation", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(dir, "src/tasks.js", "export function addTask() {}\n");
+    await write(
+      dir,
+      "test/tasks.test.js",
+      "import { addTask } from '../src/tasks.js';\n"
+    );
+    await write(
+      dir,
+      "markflow/specs/01-test.md",
+      "# Test spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Implementation\n\n- src/tasks.js\n\n## Tests\n\n- test/tasks.test.js\n\n## Status\n\nDraft\n"
+    );
+    const index = await readFile(
+      join(dir, "markflow/specs/index.md"),
+      "utf8"
+    );
+    await write(dir, "markflow/specs/index.md", index + "\n01-test.md\n");
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.ok(!result.stdout.includes("does not reference implementation"));
+  });
+
+  it("warns when the test does not name the implementation", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(dir, "src/tasks.js", "export function addTask() {}\n");
+    await write(
+      dir,
+      "test/tasks.test.js",
+      "// A test for something else.\n"
+    );
+    await write(
+      dir,
+      "markflow/specs/01-test.md",
+      "# Test spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Implementation\n\n- src/tasks.js\n\n## Tests\n\n- test/tasks.test.js\n\n## Status\n\nDraft\n"
+    );
+    const index = await readFile(
+      join(dir, "markflow/specs/index.md"),
+      "utf8"
+    );
+    await write(dir, "markflow/specs/index.md", index + "\n01-test.md\n");
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.match(
+      result.stdout,
+      /Test test\/tasks\.test\.js does not reference implementation in markflow\/specs\/01-test\.md/
+    );
+  });
+
+  it("no linkage warning when the sections are empty", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(
+      dir,
+      "markflow/specs/01-test.md",
+      "# Test spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Implementation\n\n## Tests\n\n## Status\n\nDraft\n"
+    );
+    const index = await readFile(
+      join(dir, "markflow/specs/index.md"),
+      "utf8"
+    );
+    await write(dir, "markflow/specs/index.md", index + "\n01-test.md\n");
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.ok(!result.stdout.includes("does not reference implementation"));
   });
 
   it("spec template adds no new TBD to a fresh init", async (t) => {
@@ -1467,10 +1686,11 @@ describe("doctor", () => {
   it("Done spec with both sections filled gets no warning", async (t) => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
+    await write(dir, "src/app.js", "console.log('app');\n");
     await write(
       dir,
       "markflow/specs/01-test.md",
-      "# Test spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Tests\n\nnpm test\n\n## Status\n\nDone\n"
+      "# Test spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Implementation\n\n- src/app.js\n\n## Tests\n\nnpm test\n\n## Status\n\nDone\n"
     );
     const index = await readFile(
       join(dir, "markflow/specs/index.md"),
@@ -1480,11 +1700,98 @@ describe("doctor", () => {
     const result = runCli(["doctor"], dir);
     assert.equal(result.status, 0);
     assert.ok(!result.stdout.includes("Done spec has no tests"));
+    assert.ok(!result.stdout.includes("Done spec has no implementation"));
     assert.ok(!result.stdout.includes("Empty acceptance in markflow/specs/01-test.md"));
+  });
+
+  it("warns on a Done spec with no Implementation section", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(dir, "test/app.test.js", "import test from 'node:test';\n");
+    await write(
+      dir,
+      "markflow/specs/01-test.md",
+      "# Test spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Tests\n\n- test/app.test.js\n\n## Status\n\nDone\n"
+    );
+    const index = await readFile(
+      join(dir, "markflow/specs/index.md"),
+      "utf8"
+    );
+    await write(dir, "markflow/specs/index.md", index + "\n01-test.md\n");
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.match(
+      result.stdout,
+      /Done spec has no implementation in markflow\/specs\/01-test\.md/
+    );
+  });
+
+  it("counts a Done spec with existing files as verified", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(dir, "src/tasks.js", "export function addTask() {}\n");
+    await write(
+      dir,
+      "test/tasks.test.js",
+      "import { addTask } from '../src/tasks.js';\n"
+    );
+    await write(
+      dir,
+      "markflow/specs/01-test.md",
+      "# Test spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Implementation\n\n- src/tasks.js\n\n## Tests\n\n- test/tasks.test.js\n\n## Status\n\nDone\n"
+    );
+    const index = await readFile(
+      join(dir, "markflow/specs/index.md"),
+      "utf8"
+    );
+    await write(dir, "markflow/specs/index.md", index + "\n01-test.md\n");
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.match(result.stdout, /Info 1 specs verified\./);
+  });
+
+  it("does not count a Done spec with a missing test file as verified", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(dir, "src/tasks.js", "export function addTask() {}\n");
+    await write(
+      dir,
+      "markflow/specs/01-test.md",
+      "# Test spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Implementation\n\n- src/tasks.js\n\n## Tests\n\n- test/tasks.test.js\n\n## Status\n\nDone\n"
+    );
+    const index = await readFile(
+      join(dir, "markflow/specs/index.md"),
+      "utf8"
+    );
+    await write(dir, "markflow/specs/index.md", index + "\n01-test.md\n");
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.match(result.stdout, /Info 0 specs verified\./);
+    assert.match(
+      result.stdout,
+      /Test file missing in markflow\/specs\/01-test\.md test\/tasks\.test\.js/
+    );
   });
 });
 
 describe("update", () => {
+  it("restores a deleted per app file", async (t) => {
+    const dir = await tempDir(t);
+    await write(dir, "apps/web/package.json", "{}");
+    await write(dir, "apps/api/package.json", "{}");
+    await runInit({ target: dir });
+    await rm(join(dir, "markflow/apps/apps/api/TASKS.md"));
+    const result = await runUpdate({ target: dir });
+    assert.equal(result.ok, true);
+    assert.ok(result.restored > 0);
+    const text = await readFile(
+      join(dir, "markflow/apps/apps/api/TASKS.md"),
+      "utf8"
+    );
+    assert.ok(text.includes("apps/api"));
+    await assert.rejects(stat(join(dir, "markflow/apps/_template")));
+  });
+
   it("keeps a file the user wrote before init", async (t) => {
     const dir = await tempDir(t);
     await write(dir, "markflow/docs/PRD.md", "MY OWN PRD TEXT\n");

@@ -174,6 +174,15 @@ function looksLikePath(line) {
   return null;
 }
 
+// File name without its folder and without its extension.
+// src/tasks.js gives tasks. A path with no name gives "".
+function baseName(path) {
+  const parts = path.split("/");
+  const last = parts[parts.length - 1];
+  const dot = last.lastIndexOf(".");
+  return dot > 0 ? last.slice(0, dot) : last;
+}
+
 // A language line is unanswered when it still says TBD or when the
 // value after the label is empty.
 function languageUnanswered(line) {
@@ -261,6 +270,7 @@ function findLinks(text) {
 
 export async function runDoctor(options) {
   const root = (options && options.target) || process.cwd();
+  const strict = options && options.strict === true;
   const errors = [];
   const warnings = [];
   let marker = null;
@@ -469,6 +479,24 @@ export async function runDoctor(options) {
           );
           warnings.push("markflow/docs/ARCHITECTURE.md");
         }
+        // Completeness. A language line that names only one stack
+        // still passes the check above. Warn per missing stack.
+        if (
+          language !== "" &&
+          !language.includes("TBD") &&
+          found.stacks.length > 0
+        ) {
+          for (const stack of found.stacks) {
+            if (!language.includes(stack.name)) {
+              console.log(
+                "Warning Stack " +
+                  stack.name +
+                  " detected but not listed in ARCHITECTURE.md"
+              );
+              warnings.push("markflow/docs/ARCHITECTURE.md");
+            }
+          }
+        }
       } catch {
         // Missing ARCHITECTURE.md is already reported above.
       }
@@ -534,28 +562,45 @@ export async function runDoctor(options) {
   }
   let specTotal = 0;
   let specDraft = 0;
-  try {
-    const specFiles = [];
-    await walk(join(root, "markflow/specs"), specFiles);
-    const indexText = await readFile(
-      join(root, "markflow/specs/index.md"),
-      "utf8"
-    );
-    for (const file of specFiles) {
-      const name = file.split("/").pop();
-      if (name === "index.md" || name === "_template.md") {
+  let specVerified = 0;
+  // True when a section lists at least one file that exists.
+  async function sectionListsFile(text, heading) {
+    const section = sectionLines(text, heading);
+    if (section === null) {
+      return false;
+    }
+    const lines = stripComments(section.join("\n"))
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line !== "");
+    for (const line of lines) {
+      const path = looksLikePath(line);
+      if (path === null) {
         continue;
       }
-      specTotal += 1;
-      const text = await readFile(file, "utf8");
-      const rel = file.slice(root.length + 1);
-      const status = sectionLines(text, "Status");
-      if (
-        status !== null &&
-        status.some((line) => line.trim() === "Draft")
-      ) {
-        specDraft += 1;
+      try {
+        await stat(join(root, path));
+        return true;
+      } catch {
+        // File is missing, so try the next line.
       }
+    }
+    return false;
+  }
+  // Check one spec file against its index.
+  // Returns whether the spec is Draft and whether it is verified.
+  async function checkSpec(file, indexText) {
+    const name = file.split("/").pop();
+    const text = await readFile(file, "utf8");
+    const rel = file.slice(root.length + 1);
+    const status = sectionLines(text, "Status");
+    let draft = false;
+    if (
+      status !== null &&
+      status.some((line) => line.trim() === "Draft")
+    ) {
+      draft = true;
+    }
       if (!indexLists(indexText, name)) {
         console.log("Warning Spec not listed in index " + rel);
         warnings.push(rel);
@@ -610,6 +655,21 @@ export async function runDoctor(options) {
           warnings.push(rel);
         }
       }
+      // A Done spec must name its implementation.
+      if (isDone) {
+        const impl = sectionLines(text, "Implementation");
+        const implLines =
+          impl === null
+            ? []
+            : stripComments(impl.join("\n"))
+                .split("\n")
+                .map((line) => line.trim())
+                .filter((line) => line !== "");
+        if (implLines.length === 0) {
+          console.log("Warning Done spec has no implementation in " + rel);
+          warnings.push(rel);
+        }
+      }
       // Traceability. A listed code or test file must exist on disk.
       // Empty sections warn nothing. Lines that are not paths are skipped.
       for (const [heading, label] of [
@@ -637,6 +697,62 @@ export async function runDoctor(options) {
           }
         }
       }
+      // Linkage. A test file must name the code it tests.
+      // The check reads the test file, not the code.
+      // A missing file is already covered by the check above.
+      const implSection = sectionLines(text, "Implementation");
+      const testSection = sectionLines(text, "Tests");
+      if (implSection !== null && testSection !== null) {
+        const implPaths = [];
+        for (const line of stripComments(implSection.join("\n"))
+          .split("\n")
+          .map((line) => line.trim())
+          .filter((line) => line !== "")) {
+          const path = looksLikePath(line);
+          if (path !== null) {
+            implPaths.push(path);
+          }
+        }
+        const testPaths = [];
+        for (const line of stripComments(testSection.join("\n"))
+          .split("\n")
+          .map((line) => line.trim())
+          .filter((line) => line !== "")) {
+          const path = looksLikePath(line);
+          if (path !== null) {
+            testPaths.push(path);
+          }
+        }
+        const names = implPaths
+          .map((p) => baseName(p))
+          .filter((n) => n !== "");
+        if (
+          implPaths.length > 0 &&
+          testPaths.length > 0 &&
+          names.length > 0
+        ) {
+          for (const testPath of testPaths) {
+            let testText = null;
+            try {
+              testText = await readFile(join(root, testPath), "utf8");
+            } catch {
+              testText = null;
+            }
+            if (testText === null) {
+              continue;
+            }
+            if (!names.some((n) => testText.includes(n))) {
+              console.log(
+                "Warning Test " +
+                  testPath +
+                  " does not reference implementation in " +
+                  rel
+              );
+              warnings.push(rel);
+            }
+          }
+        }
+      }
       if (
         status !== null &&
         status.some((line) => line.trim() === "Approved") &&
@@ -660,19 +776,112 @@ export async function runDoctor(options) {
           warnings.push(rel);
         }
       }
+    // A spec is verified when it is Done and both sections
+    // list at least one file that exists on disk.
+    let verified = false;
+    if (specStatus === "Done") {
+      verified =
+        (await sectionListsFile(text, "Implementation")) &&
+        (await sectionListsFile(text, "Tests"));
     }
+    return { draft, verified };
+  }
+  // Check every spec in one specs folder against its index.
+  async function checkSpecDir(specDir, indexPath) {
+    const specFiles = [];
+    await walk(join(root, specDir), specFiles);
+    const indexText = await readFile(join(root, indexPath), "utf8");
+    for (const file of specFiles) {
+      const name = file.split("/").pop();
+      if (name === "index.md" || name === "_template.md") {
+        continue;
+      }
+      specTotal += 1;
+      const checked = await checkSpec(file, indexText);
+      if (checked.draft) {
+        specDraft += 1;
+      }
+      if (checked.verified) {
+        specVerified += 1;
+      }
+    }
+  }
+  // Per app folders live two levels under markflow/apps,
+  // one level for the area and one for the member.
+  async function listAppDirs() {
+    const out = [];
+    let areas = [];
+    try {
+      areas = await readdir(join(root, "markflow/apps"), {
+        withFileTypes: true,
+      });
+    } catch {
+      return out;
+    }
+    for (const area of areas) {
+      if (!area.isDirectory()) {
+        continue;
+      }
+      let members = [];
+      try {
+        members = await readdir(join(root, "markflow/apps", area.name), {
+          withFileTypes: true,
+        });
+      } catch {
+        continue;
+      }
+      for (const member of members) {
+        if (member.isDirectory()) {
+          out.push(area.name + "/" + member.name);
+        }
+      }
+    }
+    return out;
+  }
+  try {
+    await checkSpecDir("markflow/specs", "markflow/specs/index.md");
   } catch {
     // Missing specs folder is already reported above.
+  }
+  for (const appDir of await listAppDirs()) {
+    const appRel = "markflow/apps/" + appDir;
+    for (const file of [appRel + "/TASKS.md", appRel + "/specs/index.md"]) {
+      try {
+        await stat(join(root, file));
+      } catch {
+        console.log("Error Missing " + file);
+        errors.push(file);
+      }
+    }
+    try {
+      await checkSpecDir(appRel + "/specs", appRel + "/specs/index.md");
+    } catch {
+      // Missing index or specs folder is already reported above.
+    }
   }
   console.log("Info " + tbdNow + " TBD left to decide now.");
   console.log("Info " + tbdLater + " TBD left for later.");
   console.log("Info " + specTotal + " specs, " + specDraft + " draft.");
+  console.log("Info " + specVerified + " specs verified.");
   if (errors.length === 0 && warnings.length === 0) {
     console.log("Doctor found no issues.");
+  } else if (strict) {
+    console.log(
+      "Doctor found " +
+        errors.length +
+        " errors, " +
+        warnings.length +
+        " warnings. Strict mode, warnings fail the check."
+    );
   } else {
     console.log(
       "Doctor found " + errors.length + " errors, " + warnings.length + " warnings."
     );
   }
-  return { ok: errors.length === 0, errors, warnings, issues: errors };
+  return {
+    ok: errors.length === 0 && (!strict || warnings.length === 0),
+    errors,
+    warnings,
+    issues: errors,
+  };
 }
