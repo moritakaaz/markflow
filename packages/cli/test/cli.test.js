@@ -218,6 +218,46 @@ describe("init", () => {
     assert.ok(text.includes("STACK.md"));
   });
 
+  it("empty marker restores a deleted file", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(dir, "markflow/.markflow.json", "{}");
+    await rm(join(dir, "markflow/docs/API.md"));
+    const result = await runInit({ target: dir });
+    assert.equal(result.ok !== false, true);
+    const text = await readFile(join(dir, "markflow/docs/API.md"), "utf8");
+    assert.ok(text.includes("API.md"));
+  });
+
+  it("marker with rootFiles but no files restores a deleted file", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    const marker = JSON.parse(
+      await readFile(join(dir, "markflow/.markflow.json"), "utf8")
+    );
+    delete marker.files;
+    await writeFile(
+      join(dir, "markflow/.markflow.json"),
+      JSON.stringify(marker, null, 2)
+    );
+    await rm(join(dir, "markflow/docs/API.md"));
+    const result = await runInit({ target: dir });
+    assert.equal(result.ok !== false, true);
+    const text = await readFile(join(dir, "markflow/docs/API.md"), "utf8");
+    assert.ok(text.includes("API.md"));
+  });
+
+  it("marker that parses to a string fails init with a clear error", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(dir, "markflow/.markflow.json", '"hello"');
+    const result = runCli(["init"], dir);
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /not valid JSON/);
+    assert.ok(!result.stdout.includes("SyntaxError"));
+    assert.ok(!result.stdout.includes("TypeError"));
+  });
+
   it("fillArchitecture fills language and evidence", () => {
     const filled = fillArchitecture("- Language. TBD\n- Framework. TBD\n", {
       stacks: [{ name: "Go", evidence: "go.mod", confidence: "high" }],

@@ -111,9 +111,17 @@ export async function runInit(options) {
     markerRaw = null;
   }
   if (markerRaw !== null) {
+    let parsed = null;
     try {
-      JSON.parse(markerRaw);
+      parsed = JSON.parse(markerRaw);
     } catch {
+      parsed = null;
+    }
+    if (
+      parsed === null ||
+      typeof parsed !== "object" ||
+      Array.isArray(parsed)
+    ) {
       console.log(
         "Error markflow/.markflow.json is not valid JSON. Fix the file or delete it, then run init again."
       );
@@ -236,7 +244,20 @@ export async function runInit(options) {
   } else {
     marker = JSON.parse(markerRaw);
   }
-  if (!marker.rootFiles) {
+  // An old marker may lack files or rootFiles, or hold the wrong shape.
+  // Normalize both before use, so recording hashes never crashes.
+  if (
+    !marker.files ||
+    typeof marker.files !== "object" ||
+    Array.isArray(marker.files)
+  ) {
+    marker.files = {};
+  }
+  if (
+    !marker.rootFiles ||
+    typeof marker.rootFiles !== "object" ||
+    Array.isArray(marker.rootFiles)
+  ) {
     marker.rootFiles = {};
   }
   for (const [path, hash] of Object.entries(rootFiles)) {
