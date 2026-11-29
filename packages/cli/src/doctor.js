@@ -217,22 +217,48 @@ export async function runDoctor(options) {
   const errors = [];
   const warnings = [];
   let marker = null;
+  let markerBad = false;
+  let markerText = null;
   try {
-    marker = JSON.parse(
-      await readFile(join(root, "markflow/.markflow.json"), "utf8")
-    );
-    if (!marker.cli || !marker.template || !marker.methodology) {
+    markerText = await readFile(join(root, "markflow/.markflow.json"), "utf8");
+  } catch {
+    // Missing marker is already reported below.
+  }
+  if (markerText !== null) {
+    try {
+      marker = JSON.parse(markerText);
+    } catch {
+      marker = null;
+    }
+    if (
+      marker === null ||
+      typeof marker !== "object" ||
+      Array.isArray(marker) ||
+      (marker.files !== undefined &&
+        (typeof marker.files !== "object" ||
+          marker.files === null ||
+          Array.isArray(marker.files)))
+    ) {
+      console.log(
+        "Error markflow/.markflow.json is not valid JSON. Fix the file or delete it, then run init again."
+      );
+      errors.push("markflow/.markflow.json");
+      marker = null;
+      markerBad = true;
+    } else if (!marker.cli || !marker.template || !marker.methodology) {
       console.log("Error Missing version in .markflow.json");
       errors.push("markflow/.markflow.json");
     }
-  } catch {
-    // Missing marker is already reported below.
   }
   const required =
     marker && marker.minimal === true ? MINIMAL_REQUIRED : REQUIRED;
   for (const file of required) {
     try {
       await stat(join(root, file));
+      // A bad marker already has its own error line, so skip the OK line.
+      if (markerBad && file === "markflow/.markflow.json") {
+        continue;
+      }
       console.log("OK " + file);
     } catch {
       console.log("Error Missing " + file);

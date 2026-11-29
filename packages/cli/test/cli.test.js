@@ -1155,6 +1155,37 @@ describe("doctor", () => {
     const result = await runDoctor({ target: dir });
     assert.equal(result.ok, true);
   });
+
+  it("corrupt marker fails doctor with a clear error", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(dir, "markflow/.markflow.json", "not json{");
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /not valid JSON/);
+    assert.ok(!result.stdout.includes("SyntaxError"));
+    assert.ok(!result.stdout.includes("OK markflow/.markflow.json"));
+    assert.ok(!result.stdout.includes("Doctor found 0 errors"));
+  });
+
+  it("marker that parses to a number fails doctor", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(dir, "markflow/.markflow.json", "42");
+    const result = await runDoctor({ target: dir });
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.includes("markflow/.markflow.json"));
+  });
+
+  it("missing marker still reports Missing, not corrupt JSON", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await rm(join(dir, "markflow/.markflow.json"));
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /Missing markflow\/.markflow\.json/);
+    assert.ok(!result.stdout.includes("not valid JSON"));
+  });
 });
 
 describe("update", () => {
