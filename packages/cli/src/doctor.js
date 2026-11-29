@@ -548,12 +548,36 @@ export async function runDoctor(options) {
         warnings.push(rel);
       }
       const acceptance = sectionLines(text, "Acceptance");
-      if (acceptance !== null) {
+      const isDone = specStatus === "Done";
+      const isApproved = specStatus === "Approved";
+      if (acceptance === null) {
+        // A missing Acceptance section only warns for specs past Draft.
+        // A Draft spec may not have cases yet.
+        if (isApproved || isDone) {
+          console.log("Warning Empty acceptance in " + rel);
+          warnings.push(rel);
+        }
+      } else {
         const cases = stripComments(acceptance.join("\n"))
           .split("\n")
           .filter((line) => line.trim() !== "");
         if (cases.length === 0) {
           console.log("Warning Empty acceptance in " + rel);
+          warnings.push(rel);
+        }
+      }
+      // A Done spec must name its tests.
+      if (isDone) {
+        const tests = sectionLines(text, "Tests");
+        const testLines =
+          tests === null
+            ? []
+            : stripComments(tests.join("\n"))
+                .split("\n")
+                .map((line) => line.trim())
+                .filter((line) => line !== "");
+        if (testLines.length === 0) {
+          console.log("Warning Done spec has no tests in " + rel);
           warnings.push(rel);
         }
       }

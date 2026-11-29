@@ -979,7 +979,7 @@ describe("doctor", () => {
     await write(
       dir,
       "markflow/specs/01-done.md",
-      "# Done spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Status\n\nDone\n"
+      "# Done spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Tests\n\nnpm test\n\n## Status\n\nDone\n"
     );
     const index = await readFile(
       join(dir, "markflow/specs/index.md"),
@@ -1347,6 +1347,88 @@ describe("doctor", () => {
     const result = runCli(["doctor"], dir);
     assert.match(result.stdout, /10 TBD left to decide now\./);
     assert.match(result.stdout, /33 TBD left for later\./);
+  });
+
+  it("warns on a Done spec with no Tests section", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(
+      dir,
+      "markflow/specs/01-test.md",
+      "# Test spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Status\n\nDone\n"
+    );
+    const index = await readFile(
+      join(dir, "markflow/specs/index.md"),
+      "utf8"
+    );
+    await write(dir, "markflow/specs/index.md", index + "\n01-test.md\n");
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.match(
+      result.stdout,
+      /Done spec has no tests in markflow\/specs\/01-test\.md/
+    );
+  });
+
+  it("warns on a Done spec with an empty Tests section", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(
+      dir,
+      "markflow/specs/01-test.md",
+      "# Test spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Tests\n\n<!-- markflow:instruction: List the test files or commands that prove this spec. One per line. -->\n\n## Status\n\nDone\n"
+    );
+    const index = await readFile(
+      join(dir, "markflow/specs/index.md"),
+      "utf8"
+    );
+    await write(dir, "markflow/specs/index.md", index + "\n01-test.md\n");
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.match(
+      result.stdout,
+      /Done spec has no tests in markflow\/specs\/01-test\.md/
+    );
+  });
+
+  it("warns on an Approved spec with no Acceptance section", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(
+      dir,
+      "markflow/specs/01-test.md",
+      "# Test spec\n\n## Goal\n\nDo a thing.\n\n## Status\n\nApproved\n"
+    );
+    const index = await readFile(
+      join(dir, "markflow/specs/index.md"),
+      "utf8"
+    );
+    await write(dir, "markflow/specs/index.md", index + "\n01-test.md\n");
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.match(
+      result.stdout,
+      /Empty acceptance in markflow\/specs\/01-test\.md/
+    );
+  });
+
+  it("Done spec with both sections filled gets no warning", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(
+      dir,
+      "markflow/specs/01-test.md",
+      "# Test spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Tests\n\nnpm test\n\n## Status\n\nDone\n"
+    );
+    const index = await readFile(
+      join(dir, "markflow/specs/index.md"),
+      "utf8"
+    );
+    await write(dir, "markflow/specs/index.md", index + "\n01-test.md\n");
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.ok(!result.stdout.includes("Done spec has no tests"));
+    assert.ok(!result.stdout.includes("Empty acceptance in markflow/specs/01-test.md"));
   });
 });
 
