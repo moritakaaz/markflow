@@ -20,3 +20,20 @@ export const MINIMAL_REQUIRED = [
   "markflow/specs/index.md",
   "markflow/.markflow.json",
 ];
+
+// Templates can hold minimal and full blocks. Init keeps one
+// kind and drops the other, so a minimal project never points
+// at a file that init did not create.
+export function renderVariant(text, minimal) {
+  const drop = minimal ? "full" : "minimal";
+  const keep = minimal ? "minimal" : "full";
+  return text
+    .replace(
+      new RegExp(
+        "<!-- markflow:" + drop + " -->[\\s\\S]*?<!-- /markflow:" + drop + " -->\\n?",
+        "g"
+      ),
+      ""
+    )
+    .replace(new RegExp("<!-- /?markflow:" + keep + " -->\\n?", "g"), "");
+}

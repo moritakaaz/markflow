@@ -1,15 +1,15 @@
 // Init copies the base templates into a repo.
 // It is non-interactive by default.
-// It never overwrites an existing file.
+// It never overwrites an existing file. Run it again to add
+// files that are missing, for example to upgrade a minimal
+// project to the full set.
 import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { discover } from "./discover.js";
-import { hashText } from "./hash.js";
 import { AGENTS } from "./agents.js";
 import { findTemplatesDir } from "./templates.js";
-import { METHODOLOGY_VERSION, TEMPLATE_VERSION } from "./versions.js";
-import { MINIMAL_FILES } from "./minimal.js";
+import { MINIMAL_FILES, renderVariant } from "./minimal.js";
 
 // True when any minimal file lives under this dir.
 function underFilter(filter, dirRel) {
@@ -25,7 +25,7 @@ function underFilter(filter, dirRel) {
   return false;
 }
 
-async function copyDir(src, dest, projectName, base, createdPaths, filter) {
+async function copyDir(src, dest, projectName, base, createdPaths, filter, minimal) {
   let created = 0;
   const entries = await readdir(src, { withFileTypes: true });
   for (const entry of entries) {
@@ -33,11 +33,6 @@ async function copyDir(src, dest, projectName, base, createdPaths, filter) {
     const destPath = join(dest, entry.name);
     if (entry.isDirectory()) {
       const dirRel = destPath.slice(base.length + 1);
-      // The per app templates live under apps/_template.
-      // Init copies them per member below, never as a folder.
-      if (dirRel === "apps") {
-        continue;
-      }
       if (!underFilter(filter, dirRel)) {
         continue;
       }
@@ -48,7 +43,8 @@ async function copyDir(src, dest, projectName, base, createdPaths, filter) {
         projectName,
         base,
         createdPaths,
-        filter
+        filter,
+        minimal
       );
       continue;
     }
@@ -63,7 +59,10 @@ async function copyDir(src, dest, projectName, base, createdPaths, filter) {
       // File does not exist yet, so init can create it.
     }
     const text = await readFile(srcPath, "utf8");
-    const replaced = text.split("{{project_name}}").join(projectName);
+    const replaced = renderVariant(
+      text.split("{{project_name}}").join(projectName),
+      minimal
+    );
     await mkdir(dirname(destPath), { recursive: true });
     await writeFile(destPath, replaced);
     createdPaths.push(rel);
@@ -108,6 +107,7 @@ export async function runInit(options) {
   const target = options.target || process.cwd();
   const context = await discover(target);
   // A corrupt marker must fail loudly instead of being silently replaced.
+  // An old marker may hold file hashes. Init ignores them.
   const markerPath = join(target, "markflow/.markflow.json");
   let markerRaw = null;
   try {
@@ -115,17 +115,17 @@ export async function runInit(options) {
   } catch {
     markerRaw = null;
   }
+  let oldMarker = null;
   if (markerRaw !== null) {
-    let parsed = null;
     try {
-      parsed = JSON.parse(markerRaw);
+      oldMarker = JSON.parse(markerRaw);
     } catch {
-      parsed = null;
+      oldMarker = null;
     }
     if (
-      parsed === null ||
-      typeof parsed !== "object" ||
-      Array.isArray(parsed)
+      oldMarker === null ||
+      typeof oldMarker !== "object" ||
+      Array.isArray(oldMarker)
     ) {
       console.log(
         "Error markflow/.markflow.json is not valid JSON. Fix the file or delete it, then run init again."
@@ -146,11 +146,7 @@ export async function runInit(options) {
     }
   }
   const archPath = join(markflowDest, "docs/ARCHITECTURE.md");
-  const stackPath = join(markflowDest, "docs/STACK.md");
-  const mcpPath = join(markflowDest, "docs/MCP.md");
   const archExisted = await exists(archPath);
-  const stackExisted = await exists(stackPath);
-  const mcpExisted = await exists(mcpPath);
   const createdPaths = [];
   const created = await copyDir(
     join(templatesDir, "markflow"),
@@ -158,12 +154,15 @@ export async function runInit(options) {
     context.projectName,
     markflowDest,
     createdPaths,
-    minimal ? new Set(MINIMAL_FILES) : null
+    minimal ? new Set(MINIMAL_FILES) : null,
+    minimal
   );
-  if (context.stacks.length > 0) {
-    if (!archExisted) {
-      const arch = await readFile(archPath, "utf8");
-      let filled = fillArchitecture(arch, context);
+  // Discovery writes into ARCHITECTURE.md only, and only when
+  // this run created it. A file the user edited stays as it is.
+  if (!archExisted && (await exists(archPath))) {
+    let filled = await readFile(archPath, "utf8");
+    if (context.stacks.length > 0) {
+      filled = fillArchitecture(filled, context);
       if (
         context.monorepo &&
         context.members &&
@@ -174,80 +173,35 @@ export async function runInit(options) {
         );
         filled += "\n## Apps\n\n" + lines.join("\n") + "\n";
       }
-      await writeFile(archPath, filled);
-    }
-    if (!stackExisted && (await exists(stackPath))) {
-      const stack = await readFile(stackPath, "utf8");
-      const lines = context.stacks.map(
-        (s) => "- " + s.name + " from " + s.evidence + ", confidence " + s.confidence
+      const stackLines = context.stacks.map(
+        (s) =>
+          "- " + s.name + " from " + s.evidence + ", confidence " + s.confidence
       );
-      let filled =
-        stack + "\n## Detected stacks\n\nDiscovery found these stacks.\n\n" + lines.join("\n") + "\n";
-      if (context.dependencies.length > 0) {
-        const depLines = context.dependencies.map(
-          (d) => "- " + d.name + " from " + d.evidence + ", detected"
-        );
-        filled +=
-          "\n## Detected dependencies\n\nDiscovery found these dependencies.\n\n" +
-          depLines.join("\n") +
-          "\n";
-      }
-      await writeFile(stackPath, filled);
+      filled +=
+        "\n## Detected stacks\n\nDiscovery found these stacks.\n\n" +
+        stackLines.join("\n") +
+        "\n";
     }
-  }
-  if (
-    context.mcpServers.length > 0 &&
-    !mcpExisted &&
-    (await exists(mcpPath))
-  ) {
-    const mcp = await readFile(mcpPath, "utf8");
-    const lines = context.mcpServers.map((s) => "- " + s);
-    await writeFile(
-      mcpPath,
-      mcp +
-        "\n## Detected servers\n\nDiscovery found these MCP servers.\n\n" +
+    if (context.dependencies.length > 0) {
+      const depLines = context.dependencies.map(
+        (d) => "- " + d.name + " from " + d.evidence + ", detected"
+      );
+      filled +=
+        "\n## Detected dependencies\n\nDiscovery found these dependencies.\n\n" +
+        depLines.join("\n") +
+        "\n";
+    }
+    if (context.mcpServers.length > 0) {
+      const lines = context.mcpServers.map((s) => "- " + s);
+      filled +=
+        "\n## Detected MCP servers\n\nDiscovery found these MCP servers.\n\n" +
         lines.join("\n") +
-        "\n"
-    );
-  }
-  // Per app docs. In a monorepo each member gets its own small
-  // README, TASKS.md, specs index, and spec template.
-  // Init never overwrites a file that already exists.
-  if (
-    context.monorepo &&
-    context.members &&
-    context.members.length > 0 &&
-    !minimal
-  ) {
-    const appFiles = [
-      "README.md",
-      "TASKS.md",
-      "specs/index.md",
-      "specs/_template.md",
-    ];
-    for (const member of context.members) {
-      for (const file of appFiles) {
-        const dest = join(markflowDest, "apps", member.dir, file);
-        try {
-          await stat(dest);
-          continue;
-        } catch {
-          // File does not exist yet, so init can create it.
-        }
-        const text = await readFile(
-          join(templatesDir, "markflow/apps/_template", file),
-          "utf8"
-        );
-        const replaced = text.split("{{project_name}}").join(member.dir);
-        await mkdir(dirname(dest), { recursive: true });
-        await writeFile(dest, replaced);
-        createdPaths.push("apps/" + member.dir + "/" + file);
-      }
+        "\n";
     }
+    await writeFile(archPath, filled);
   }
   const agentsSrc = join(templatesDir, "AGENTS.md");
   const agentsDest = join(target, "AGENTS.md");
-  const rootFiles = {};
   let agentsText = "";
   try {
     await stat(agentsDest);
@@ -256,9 +210,11 @@ export async function runInit(options) {
     agentsText = await readFile(agentsDest, "utf8");
   } catch {
     const text = await readFile(agentsSrc, "utf8");
-    agentsText = text.split("{{project_name}}").join(context.projectName);
+    agentsText = renderVariant(
+      text.split("{{project_name}}").join(context.projectName),
+      minimal
+    );
     await writeFile(agentsDest, agentsText);
-    rootFiles["AGENTS.md"] = hashText(agentsText);
     console.log("Created AGENTS.md.");
   }
   for (const file of AGENTS[agent]) {
@@ -275,65 +231,25 @@ export async function runInit(options) {
       : agentsText;
     await mkdir(dirname(agentDest), { recursive: true });
     await writeFile(agentDest, content);
-    rootFiles[file.path] = hashText(content);
     console.log("Created " + file.path + ".");
   }
   const pkg = JSON.parse(
     await readFile(join(srcDir, "../package.json"), "utf8")
   );
-  let marker = null;
-  if (markerRaw === null) {
-    marker = {
-      cli: pkg.version,
-      methodology: METHODOLOGY_VERSION,
-      template: TEMPLATE_VERSION,
-      project: context.projectName,
-      agent,
-      files: {},
-      rootFiles: {},
-    };
-  } else {
-    marker = JSON.parse(markerRaw);
-  }
-  // An old marker may lack files or rootFiles, or hold the wrong shape.
-  // Normalize both before use, so recording hashes never crashes.
-  if (
-    !marker.files ||
-    typeof marker.files !== "object" ||
-    Array.isArray(marker.files)
-  ) {
-    marker.files = {};
-  }
-  if (
-    !marker.rootFiles ||
-    typeof marker.rootFiles !== "object" ||
-    Array.isArray(marker.rootFiles)
-  ) {
-    marker.rootFiles = {};
-  }
-  for (const [path, hash] of Object.entries(rootFiles)) {
-    if (!(path in marker.rootFiles)) {
-      marker.rootFiles[path] = hash;
-    }
-  }
-  marker.agent = marker.agent || agent;
-  marker.minimal = minimal;
-  marker.discovery = {
-    mode: context.mode,
-    stacks: context.stacks,
-    manifests: context.manifests,
-    monorepo: context.monorepo,
-    dependencies: context.dependencies,
-    mcpServers: context.mcpServers || [],
+  const marker = {
+    version: pkg.version,
+    project: (oldMarker && oldMarker.project) || context.projectName,
+    agent: (oldMarker && oldMarker.agent) || agent,
+    minimal,
+    discovery: {
+      mode: context.mode,
+      stacks: context.stacks,
+      manifests: context.manifests,
+      monorepo: context.monorepo,
+      dependencies: context.dependencies,
+      mcpServers: context.mcpServers || [],
+    },
   };
-  // Record hashes only for files this run created.
-  // A file the user wrote before init stays untracked,
-  // so update never treats it as a template file.
-  for (const rel of createdPaths) {
-    marker.files[rel] = hashText(
-      await readFile(join(markflowDest, rel), "utf8")
-    );
-  }
   await writeFile(markerPath, JSON.stringify(marker, null, 2) + "\n");
   let nextStep;
   if (created > 0) {

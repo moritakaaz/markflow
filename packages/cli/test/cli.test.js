@@ -4,14 +4,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { discover } from "../src/discover.js";
 import { runDoctor } from "../src/doctor.js";
 import { fillArchitecture, runInit } from "../src/init.js";
-import { runUpdate } from "../src/update.js";
 
 const CLI = join(dirname(fileURLToPath(import.meta.url)), "../src/index.js");
 
@@ -29,6 +28,19 @@ async function write(dir, rel, text) {
 
 function runCli(args, cwd) {
   return spawnSync("node", [CLI, ...args], { cwd, encoding: "utf8" });
+}
+
+async function listFiles(dir, base) {
+  const out = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...(await listFiles(full, base)));
+    } else {
+      out.push(full.slice(base.length + 1));
+    }
+  }
+  return out.sort();
 }
 
 describe("discover", () => {
@@ -206,8 +218,7 @@ describe("init", () => {
       "utf8"
     );
     assert.ok(arch.includes("Language. PHP, JavaScript") || arch.includes("Language. JavaScript, PHP"));
-    const stack = await readFile(join(dir, "markflow/docs/STACK.md"), "utf8");
-    assert.ok(stack.includes("Detected stacks"));
+    assert.ok(arch.includes("Detected stacks"));
     const marker = JSON.parse(
       await readFile(join(dir, "markflow/.markflow.json"), "utf8")
     );
@@ -225,41 +236,63 @@ describe("init", () => {
   it("rerun restores a deleted file", async (t) => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
-    await rm(join(dir, "markflow/docs/STACK.md"));
+    await rm(join(dir, "markflow/docs/adr/_template.md"));
     await runInit({ target: dir });
-    const text = await readFile(join(dir, "markflow/docs/STACK.md"), "utf8");
-    assert.ok(text.includes("STACK.md"));
+    const text = await readFile(
+      join(dir, "markflow/docs/adr/_template.md"),
+      "utf8"
+    );
+    assert.ok(text.includes("ADR Template"));
   });
 
   it("empty marker restores a deleted file", async (t) => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
     await write(dir, "markflow/.markflow.json", "{}");
-    await rm(join(dir, "markflow/docs/API.md"));
+    await rm(join(dir, "markflow/docs/adr/_template.md"));
     const result = await runInit({ target: dir });
     assert.equal(result.ok !== false, true);
-    const text = await readFile(join(dir, "markflow/docs/API.md"), "utf8");
-    assert.ok(text.includes("API.md"));
+    const text = await readFile(
+      join(dir, "markflow/docs/adr/_template.md"),
+      "utf8"
+    );
+    assert.ok(text.includes("ADR Template"));
   });
 
-  it("marker with rootFiles but no files restores a deleted file", async (t) => {
+  it("old marker with hashes restores a file and drops the hashes", async (t) => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
     const marker = JSON.parse(
       await readFile(join(dir, "markflow/.markflow.json"), "utf8")
     );
-    delete marker.files;
+    marker.cli = "0.7.0";
+    marker.methodology = "0.7.0";
+    marker.template = "0.7.0";
+    marker.files = { "docs/PRD.md": "abc123" };
+    marker.rootFiles = { "AGENTS.md": "def456" };
+    delete marker.version;
     await writeFile(
       join(dir, "markflow/.markflow.json"),
       JSON.stringify(marker, null, 2)
     );
-    await rm(join(dir, "markflow/docs/API.md"));
+    await rm(join(dir, "markflow/docs/adr/_template.md"));
     const result = await runInit({ target: dir });
     assert.equal(result.ok !== false, true);
-    const text = await readFile(join(dir, "markflow/docs/API.md"), "utf8");
-    assert.ok(text.includes("API.md"));
+    const text = await readFile(
+      join(dir, "markflow/docs/adr/_template.md"),
+      "utf8"
+    );
+    assert.ok(text.includes("ADR Template"));
+    const after = JSON.parse(
+      await readFile(join(dir, "markflow/.markflow.json"), "utf8")
+    );
+    assert.equal(after.version, "0.8.0");
+    assert.equal(after.files, undefined);
+    assert.equal(after.rootFiles, undefined);
+    assert.equal(after.methodology, undefined);
+    assert.equal(after.template, undefined);
+    assert.equal(after.cli, undefined);
   });
-
   it("marker that parses to a string fails init with a clear error", async (t) => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
@@ -302,12 +335,8 @@ describe("init", () => {
       "utf8"
     );
     assert.ok(arch.includes("- Framework. TBD"));
-    const stack = await readFile(
-      join(dir, "markflow/docs/STACK.md"),
-      "utf8"
-    );
-    assert.ok(stack.includes("## Detected dependencies"));
-    assert.ok(stack.includes("- alpha from package.json, detected"));
+    assert.ok(arch.includes("## Detected dependencies"));
+    assert.ok(arch.includes("- alpha from package.json, detected"));
   });
 
   it("fillArchitecture throws when template lines are missing", () => {
@@ -354,7 +383,11 @@ describe("init", () => {
     await runInit({ target: dir, minimal: true });
     const result = await runInit({ target: dir });
     assert.equal(result.minimal, false);
-    await readFile(join(dir, "markflow/docs/STACK.md"), "utf8");
+    await readFile(
+      join(dir, "markflow/.agents/workflows/sync-docs.md"),
+      "utf8"
+    );
+    await readFile(join(dir, "markflow/docs/adr/_template.md"), "utf8");
     const marker = JSON.parse(
       await readFile(join(dir, "markflow/.markflow.json"), "utf8")
     );
@@ -394,16 +427,10 @@ describe("init", () => {
     const tasks = await readFile(join(dir, "markflow/TASKS.md"), "utf8");
     assert.ok(tasks.includes("Finish onboarding in markflow/.agents/workflows/onboarding.md"));
     assert.ok(tasks.includes("Write spec 01 from markflow/specs/_template.md"));
-    assert.ok(tasks.includes("Review spec 01 with review-spec.md"));
-    assert.ok(tasks.includes("Build spec 01 with implement-spec.md"));
-    assert.ok(tasks.includes("Update TASKS.md when spec 01 is done"));
-    const review = await readFile(
-      join(dir, "markflow/.agents/workflows/review-spec.md"),
-      "utf8"
-    );
-    assert.ok(review.includes("Only the user marks a spec Approved"));
-    assert.ok(review.includes("change Draft to Approved in the spec and in specs/index.md"));
-    assert.ok(review.includes("Then coding starts with implement-spec"));
+    assert.ok(tasks.includes("Review spec 01 with the user"));
+    assert.ok(tasks.includes("when the user says yes"));
+    assert.ok(tasks.includes("Build spec 01 and run the tests"));
+    assert.ok(tasks.includes("Sync the docs, run doctor"));
   });
 
   it("init suggests onboarding on first run only", async (t) => {
@@ -451,9 +478,12 @@ describe("init", () => {
       workflow.indexOf("Read the code to learn the stack") <
         workflow.indexOf("ask which language the user knows best")
     );
-    const stack = await readFile(join(dir, "markflow/docs/STACK.md"), "utf8");
-    assert.ok(stack.includes("## How to choose"));
-    assert.ok(stack.includes("What language do you already know"));
+    const arch = await readFile(
+      join(dir, "markflow/docs/ARCHITECTURE.md"),
+      "utf8"
+    );
+    assert.ok(arch.includes("| Need | Library | Reason |"));
+    assert.ok(!arch.includes("MCP server |"));
   });
 
   it("tasks tell the user to open the app and try the spec", async (t) => {
@@ -461,19 +491,7 @@ describe("init", () => {
     await runInit({ target: dir });
     const tasks = await readFile(join(dir, "markflow/TASKS.md"), "utf8");
     assert.ok(tasks.includes("Open the app and try spec 01"));
-    const implement = await readFile(
-      join(dir, "markflow/.agents/workflows/implement-spec.md"),
-      "utf8"
-    );
-    assert.ok(
-      implement.includes("Tell the user the exact command or link to open")
-    );
-    assert.ok(
-      implement.includes("Check the result against the spec in plain words")
-    );
-    assert.ok(
-      implement.includes("mark the spec Done in the spec and in specs/index.md")
-    );
+    assert.ok(tasks.includes("Sync the docs, run doctor"));
   });
 
   it("AGENTS.md lists Done as a machine keyword", async (t) => {
@@ -487,19 +505,14 @@ describe("init", () => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
     const agents = await readFile(join(dir, "AGENTS.md"), "utf8");
-    for (const phrase of [
-      "Start onboarding",
-      "Resume",
-      "Review spec 01",
-      "Implement spec 01",
-      "Sync docs",
-      "Pre-deploy check",
-    ]) {
+    for (const phrase of ["Start onboarding", "Resume", "Sync docs"]) {
       assert.ok(agents.includes(phrase));
     }
-    assert.ok(agents.includes("markflow/.agents/workflows/review-spec.md"));
+    assert.ok(agents.includes("markflow/.agents/workflows/onboarding.md"));
+    assert.ok(agents.includes("markflow/.agents/workflows/resume.md"));
     assert.ok(agents.includes("markflow/.agents/workflows/sync-docs.md"));
-    assert.ok(agents.includes("markflow/.agents/workflows/pre-deploy-check.md"));
+    assert.ok(!agents.includes("review-spec.md"));
+    assert.ok(!agents.includes("pre-deploy-check.md"));
   });
 
   it("markflow README names the three levels", async (t) => {
@@ -509,11 +522,12 @@ describe("init", () => {
     assert.ok(readme.includes("Level 1"));
     assert.ok(readme.includes("Level 2"));
     assert.ok(readme.includes("Level 3"));
-    assert.ok(readme.includes("create-feature.md"));
-    assert.ok(readme.includes("pre-deploy-check.md"));
+    assert.ok(readme.includes("Sync is part of done"));
+    assert.ok(!readme.includes("create-feature.md"));
+    assert.ok(!readme.includes("pre-deploy-check.md"));
   });
 
-  it("init writes detected MCP servers into MCP.md and the marker", async (t) => {
+  it("init writes detected MCP servers into ARCHITECTURE.md and the marker", async (t) => {
     const dir = await tempDir(t);
     await write(
       dir,
@@ -521,22 +535,28 @@ describe("init", () => {
       JSON.stringify({ mcpServers: { alpha: {}, beta: {} } })
     );
     await runInit({ target: dir });
-    const mcp = await readFile(join(dir, "markflow/docs/MCP.md"), "utf8");
-    assert.ok(mcp.includes("## Detected servers"));
-    assert.ok(mcp.includes("- alpha"));
-    assert.ok(mcp.includes("- beta"));
+    const arch = await readFile(
+      join(dir, "markflow/docs/ARCHITECTURE.md"),
+      "utf8"
+    );
+    assert.ok(arch.includes("## Detected MCP servers"));
+    assert.ok(arch.includes("- alpha"));
+    assert.ok(arch.includes("- beta"));
     const marker = JSON.parse(
       await readFile(join(dir, "markflow/.markflow.json"), "utf8")
     );
     assert.deepEqual(marker.discovery.mcpServers, ["alpha", "beta"]);
   });
 
-  it("init leaves MCP.md as the template without MCP config", async (t) => {
+  it("init adds no detected MCP section without MCP config", async (t) => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
-    const mcp = await readFile(join(dir, "markflow/docs/MCP.md"), "utf8");
-    assert.ok(mcp.includes("- TBD. Purpose. TBD. Env needed. TBD."));
-    assert.ok(!mcp.includes("Detected servers"));
+    const arch = await readFile(
+      join(dir, "markflow/docs/ARCHITECTURE.md"),
+      "utf8"
+    );
+    assert.ok(arch.includes("## MCP servers"));
+    assert.ok(!arch.includes("Detected MCP servers"));
   });
 
   it("init in a monorepo writes the Apps section", async (t) => {
@@ -564,35 +584,18 @@ describe("init", () => {
     assert.ok(!arch.includes("## Apps"));
   });
 
-  it("init in a monorepo creates per app folders", async (t) => {
+  it("init in a monorepo creates no per app folders", async (t) => {
     const dir = await tempDir(t);
     await write(dir, "apps/web/package.json", "{}");
     await write(dir, "apps/api/package.json", "{}");
     await runInit({ target: dir });
-    for (const app of ["apps/web", "apps/api"]) {
-      for (const file of [
-        "README.md",
-        "TASKS.md",
-        "specs/index.md",
-        "specs/_template.md",
-      ]) {
-        const text = await readFile(
-          join(dir, "markflow/apps", app, file),
-          "utf8"
-        );
-        assert.ok(text.length > 0);
-      }
-      const readme = await readFile(
-        join(dir, "markflow/apps", app, "README.md"),
-        "utf8"
-      );
-      assert.ok(readme.includes(app));
-    }
-    await assert.rejects(
-      readFile(join(dir, "markflow/apps/_template/README.md"), "utf8")
+    await assert.rejects(stat(join(dir, "markflow/apps")));
+    const arch = await readFile(
+      join(dir, "markflow/docs/ARCHITECTURE.md"),
+      "utf8"
     );
+    assert.ok(arch.includes("## Apps"));
   });
-
   it("single app project creates no per app folder", async (t) => {
     const dir = await tempDir(t);
     await write(dir, "package.json", "{}");
@@ -603,17 +606,20 @@ describe("init", () => {
   it("half finished init restores files and keeps user files", async (t) => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
-    await rm(join(dir, "markflow/docs/TESTING.md"));
-    await rm(join(dir, "markflow/docs/DEPLOY.md"));
+    await rm(join(dir, "markflow/docs/adr/_template.md"));
+    await rm(join(dir, "markflow/.agents/workflows/resume.md"));
     await write(dir, "markflow/docs/PRD.md", "MY OWN PRD\n");
     await runInit({ target: dir });
-    const testing = await readFile(
-      join(dir, "markflow/docs/TESTING.md"),
+    const adr = await readFile(
+      join(dir, "markflow/docs/adr/_template.md"),
       "utf8"
     );
-    assert.ok(testing.includes("TESTING.md"));
-    const deploy = await readFile(join(dir, "markflow/docs/DEPLOY.md"), "utf8");
-    assert.ok(deploy.includes("DEPLOY.md"));
+    assert.ok(adr.includes("ADR Template"));
+    const resume = await readFile(
+      join(dir, "markflow/.agents/workflows/resume.md"),
+      "utf8"
+    );
+    assert.ok(resume.includes("Resume"));
     const prd = await readFile(join(dir, "markflow/docs/PRD.md"), "utf8");
     assert.equal(prd, "MY OWN PRD\n");
   });
@@ -900,11 +906,11 @@ describe("doctor", () => {
     assert.ok(!result.warnings.includes("markflow/specs/01-test.md"));
   });
 
-  it("STACK.md has no preset web rows", async (t) => {
+  it("ARCHITECTURE.md libraries table has no preset rows", async (t) => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
     const text = await readFile(
-      join(dir, "markflow/docs/STACK.md"),
+      join(dir, "markflow/docs/ARCHITECTURE.md"),
       "utf8"
     );
     assert.ok(!text.includes("| Auth |"));
@@ -1020,8 +1026,8 @@ describe("doctor", () => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
     const result = runCli(["doctor"], dir);
-    assert.match(result.stdout, /10 TBD left to decide now\./);
-    assert.match(result.stdout, /33 TBD left for later\./);
+    assert.match(result.stdout, /13 TBD left to decide now\./);
+    assert.match(result.stdout, /9 TBD left for later\./);
     assert.ok(!result.stdout.includes("TBD left in docs"));
   });
 
@@ -1031,7 +1037,7 @@ describe("doctor", () => {
     const prd = await readFile(join(dir, "markflow/docs/PRD.md"), "utf8");
     await write(dir, "markflow/docs/PRD.md", prd + "\n<!-- TBD -->\n");
     const result = runCli(["doctor"], dir);
-    assert.match(result.stdout, /10 TBD left to decide now\./);
+    assert.match(result.stdout, /13 TBD left to decide now\./);
   });
 
   it("moves a real spec TBD into the now count", async (t) => {
@@ -1043,8 +1049,8 @@ describe("doctor", () => {
       "# 01 Test\n\n## Status\n\nDraft\n\nTBD\n"
     );
     const result = runCli(["doctor"], dir);
-    assert.match(result.stdout, /11 TBD left to decide now\./);
-    assert.match(result.stdout, /33 TBD left for later\./);
+    assert.match(result.stdout, /14 TBD left to decide now\./);
+    assert.match(result.stdout, /9 TBD left for later\./);
   });
 
   it("Done spec is not a draft and gets no warning", async (t) => {
@@ -1072,14 +1078,14 @@ describe("doctor", () => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
     const before = runCli(["doctor"], dir);
-    assert.match(before.stdout, /33 TBD left for later\./);
+    assert.match(before.stdout, /9 TBD left for later\./);
     await write(
       dir,
       "markflow/docs/EXTRA.md",
       "Keep these words in English in every doc. Status, Acceptance, Approved, Draft, Done, and TBD.\n"
     );
     const after = runCli(["doctor"], dir);
-    assert.match(after.stdout, /33 TBD left for later\./);
+    assert.match(after.stdout, /9 TBD left for later\./);
   });
 
   it("reference link to an existing file passes", async (t) => {
@@ -1323,23 +1329,6 @@ describe("doctor", () => {
     );
   });
 
-  it("warns when a listed dependency is gone from the project", async (t) => {
-    const dir = await tempDir(t);
-    await write(
-      dir,
-      "package.json",
-      JSON.stringify({ dependencies: { alpha: "^1.0.0" } })
-    );
-    await runInit({ target: dir });
-    await write(dir, "package.json", "{}");
-    const result = runCli(["doctor"], dir);
-    assert.equal(result.status, 0);
-    assert.match(
-      result.stdout,
-      /Dependency alpha listed in STACK\.md not found in project/
-    );
-  });
-
   it("no drift warning when docs match discovery", async (t) => {
     const dir = await tempDir(t);
     await write(
@@ -1431,40 +1420,13 @@ describe("doctor", () => {
     assert.ok(result.warnings.length > 0);
   });
 
-  it("doctor reports a missing per app TASKS.md", async (t) => {
-    const dir = await tempDir(t);
-    await write(dir, "apps/web/package.json", "{}");
-    await write(dir, "apps/api/package.json", "{}");
-    await runInit({ target: dir });
-    await rm(join(dir, "markflow/apps/apps/api/TASKS.md"));
-    const result = await runDoctor({ target: dir });
-    assert.equal(result.ok, false);
-    assert.ok(result.errors.includes("markflow/apps/apps/api/TASKS.md"));
-  });
-
-  it("doctor checks listing for a per app spec", async (t) => {
-    const dir = await tempDir(t);
-    await write(dir, "apps/web/package.json", "{}");
-    await write(dir, "apps/api/package.json", "{}");
-    await runInit({ target: dir });
-    await write(
-      dir,
-      "markflow/apps/apps/api/specs/01-api.md",
-      "# API spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\n- The thing works.\n\n## Status\n\nDraft\n"
-    );
-    const result = await runDoctor({ target: dir });
-    assert.ok(
-      result.warnings.includes("markflow/apps/apps/api/specs/01-api.md")
-    );
-  });
-
-  it("fresh init still reports 10 TBD now and 33 TBD later", async (t) => {
+  it("fresh init still reports 13 TBD now and 9 TBD later", async (t) => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
     const result = runCli(["doctor"], dir);
     assert.equal(result.status, 0);
-    assert.match(result.stdout, /Info 10 TBD left to decide now\./);
-    assert.match(result.stdout, /Info 33 TBD left for later\./);
+    assert.match(result.stdout, /Info 13 TBD left to decide now\./);
+    assert.match(result.stdout, /Info 9 TBD left for later\./);
   });
 
   it("warns when a listed implementation file is missing", async (t) => {
@@ -1602,8 +1564,8 @@ describe("doctor", () => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
     const result = runCli(["doctor"], dir);
-    assert.match(result.stdout, /10 TBD left to decide now\./);
-    assert.match(result.stdout, /33 TBD left for later\./);
+    assert.match(result.stdout, /13 TBD left to decide now\./);
+    assert.match(result.stdout, /9 TBD left for later\./);
   });
 
   it("warns on a Done spec with no Tests section", async (t) => {
@@ -1666,20 +1628,6 @@ describe("doctor", () => {
     assert.match(
       result.stdout,
       /Empty acceptance in markflow\/specs\/01-test\.md/
-    );
-  });
-
-  it("doctor warns when a listed app dir is gone", async (t) => {
-    const dir = await tempDir(t);
-    await write(dir, "apps/web/package.json", "{}");
-    await write(dir, "apps/api/package.json", "{}");
-    await runInit({ target: dir });
-    await rm(join(dir, "apps/api"), { recursive: true, force: true });
-    const result = runCli(["doctor"], dir);
-    assert.equal(result.status, 0);
-    assert.match(
-      result.stdout,
-      /App apps\/api listed in ARCHITECTURE\.md not found/
     );
   });
 
@@ -1774,208 +1722,116 @@ describe("doctor", () => {
   });
 });
 
-describe("update", () => {
-  it("restores a deleted per app file", async (t) => {
-    const dir = await tempDir(t);
-    await write(dir, "apps/web/package.json", "{}");
-    await write(dir, "apps/api/package.json", "{}");
-    await runInit({ target: dir });
-    await rm(join(dir, "markflow/apps/apps/api/TASKS.md"));
-    const result = await runUpdate({ target: dir });
-    assert.equal(result.ok, true);
-    assert.ok(result.restored > 0);
-    const text = await readFile(
-      join(dir, "markflow/apps/apps/api/TASKS.md"),
-      "utf8"
-    );
-    assert.ok(text.includes("apps/api"));
-    await assert.rejects(stat(join(dir, "markflow/apps/_template")));
-  });
-
-  it("keeps a file the user wrote before init", async (t) => {
-    const dir = await tempDir(t);
-    await write(dir, "markflow/docs/PRD.md", "MY OWN PRD TEXT\n");
-    await runInit({ target: dir });
-    const before = await readFile(join(dir, "markflow/docs/PRD.md"), "utf8");
-    assert.equal(before, "MY OWN PRD TEXT\n");
-    const result = await runUpdate({ target: dir });
-    assert.equal(result.ok, true);
-    assert.equal(result.updated, 0);
-    assert.equal(result.skipped, 1);
-    assert.equal(result.kept, 3);
-    const after = await readFile(join(dir, "markflow/docs/PRD.md"), "utf8");
-    assert.equal(after, "MY OWN PRD TEXT\n");
-  });
-
-  it("keeps filled ARCHITECTURE.md and STACK.md on update", async (t) => {
-    const dir = await tempDir(t);
-    await write(dir, "package.json", "{}");
-    await runInit({ target: dir });
-    const archBefore = await readFile(
-      join(dir, "markflow/docs/ARCHITECTURE.md"),
-      "utf8"
-    );
-    assert.ok(archBefore.includes("- Language. JavaScript"));
-    const stackBefore = await readFile(
-      join(dir, "markflow/docs/STACK.md"),
-      "utf8"
-    );
-    assert.ok(stackBefore.includes("Detected stacks"));
-    const result = await runUpdate({ target: dir });
-    assert.equal(result.ok, true);
-    assert.equal(result.updated, 0);
-    assert.equal(result.skipped, 0);
-    assert.equal(result.kept, 3);
-    const archAfter = await readFile(
-      join(dir, "markflow/docs/ARCHITECTURE.md"),
-      "utf8"
-    );
-    assert.ok(archAfter.includes("- Language. JavaScript"));
-    const stackAfter = await readFile(
-      join(dir, "markflow/docs/STACK.md"),
-      "utf8"
-    );
-    assert.ok(stackAfter.includes("Detected stacks"));
-  });
-
-  it("untouched user owned file is kept, not skipped", async (t) => {
-    const dir = await tempDir(t);
-    await write(dir, "package.json", "{}");
-    await runInit({ target: dir, minimal: true });
-    const result = runCli(["update", "--preview"], dir);
-    assert.ok(
-      result.stdout.includes("Kept docs/ARCHITECTURE.md, user owned.")
-    );
-    assert.ok(
-      !result.stdout.includes("Skipped docs/ARCHITECTURE.md")
-    );
-  });
-
-  it("restores ARCHITECTURE.md when missing", async (t) => {
-    const dir = await tempDir(t);
-    await write(dir, "package.json", "{}");
-    await runInit({ target: dir });
-    await rm(join(dir, "markflow/docs/ARCHITECTURE.md"));
-    const result = await runUpdate({ target: dir });
-    assert.equal(result.ok, true);
-    assert.equal(result.restored, 1);
-    const arch = await readFile(
-      join(dir, "markflow/docs/ARCHITECTURE.md"),
-      "utf8"
-    );
-    assert.ok(arch.includes("- Language. TBD"));
-  });
-
-  it("restores a deleted file and skips a modified file", async (t) => {
+describe("slim", () => {
+  it("full init creates exactly 11 template files plus the marker", async (t) => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
-    await rm(join(dir, "markflow/docs/PRD.md"));
-    await write(dir, "markflow/TASKS.md", "my own notes\n");
-    const result = await runUpdate({ target: dir });
-    assert.equal(result.ok, true);
-    assert.equal(result.restored, 1);
-    assert.equal(result.skipped, 1);
-    assert.equal(result.kept, 3);
-    const tasks = await readFile(join(dir, "markflow/TASKS.md"), "utf8");
-    assert.equal(tasks, "my own notes\n");
+    assert.deepEqual(await listFiles(dir, dir), [
+      "AGENTS.md",
+      "markflow/.agents/workflows/onboarding.md",
+      "markflow/.agents/workflows/resume.md",
+      "markflow/.agents/workflows/sync-docs.md",
+      "markflow/.markflow.json",
+      "markflow/README.md",
+      "markflow/TASKS.md",
+      "markflow/docs/ARCHITECTURE.md",
+      "markflow/docs/PRD.md",
+      "markflow/docs/adr/_template.md",
+      "markflow/specs/_template.md",
+      "markflow/specs/index.md",
+    ]);
   });
 
-  it("update keeps a minimal project minimal", async (t) => {
+  it("minimal init creates exactly 7 template files plus the marker", async (t) => {
     const dir = await tempDir(t);
     await runInit({ target: dir, minimal: true });
-    const result = await runUpdate({ target: dir });
-    assert.equal(result.ok, true);
-    await assert.rejects(
-      readFile(join(dir, "markflow/docs/STACK.md"), "utf8")
+    assert.deepEqual(await listFiles(dir, dir), [
+      "AGENTS.md",
+      "markflow/.markflow.json",
+      "markflow/README.md",
+      "markflow/TASKS.md",
+      "markflow/docs/ARCHITECTURE.md",
+      "markflow/docs/PRD.md",
+      "markflow/specs/_template.md",
+      "markflow/specs/index.md",
+    ]);
+  });
+
+  it("minimal router files name no file that init did not create", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir, minimal: true });
+    for (const file of ["AGENTS.md", "markflow/README.md", "markflow/TASKS.md"]) {
+      const text = await readFile(join(dir, file), "utf8");
+      assert.ok(!text.includes(".agents/workflows"), file);
+      assert.ok(!text.includes("adr/_template.md"), file);
+      assert.ok(!text.includes("markflow:full"), file);
+      assert.ok(!text.includes("markflow:minimal"), file);
+    }
+    const result = await runDoctor({ target: dir });
+    assert.equal(result.errors.length, 0);
+  });
+
+  it("rerun init does not overwrite an edited file", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    await write(dir, "markflow/TASKS.md", "my own tasks\n");
+    await runInit({ target: dir });
+    const text = await readFile(join(dir, "markflow/TASKS.md"), "utf8");
+    assert.equal(text, "my own tasks\n");
+  });
+
+  it("doctor errors on a dead reference", async (t) => {
+    const dir = await tempDir(t);
+    await runInit({ target: dir });
+    const agents = await readFile(join(dir, "AGENTS.md"), "utf8");
+    await write(
+      dir,
+      "AGENTS.md",
+      agents + "\nRead `markflow/docs/NOPE.md` first.\n"
     );
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /Dead reference in AGENTS\.md/);
   });
 
-  it("preview changes nothing", async (t) => {
+  it("doctor warns on a legacy file and leaves it alone", async (t) => {
     const dir = await tempDir(t);
     await runInit({ target: dir });
-    await rm(join(dir, "markflow/docs/PRD.md"));
-    const result = await runUpdate({ target: dir, preview: true });
-    assert.equal(result.preview, true);
-    await assert.rejects(readFile(join(dir, "markflow/docs/PRD.md"), "utf8"));
+    await write(dir, "markflow/docs/STACK.md", "old stack notes\n");
+    const result = runCli(["doctor"], dir);
+    assert.equal(result.status, 0);
+    assert.match(result.stdout, /Warning Legacy file markflow\/docs\/STACK\.md/);
+    const text = await readFile(join(dir, "markflow/docs/STACK.md"), "utf8");
+    assert.equal(text, "old stack notes\n");
   });
 
-  it("keeps a file that left the template", async (t) => {
+  it("doctor accepts an old marker with hashes", async (t) => {
     const dir = await tempDir(t);
-    await runInit({ target: dir });
-    const markerPath = join(dir, "markflow/.markflow.json");
-    const marker = JSON.parse(await readFile(markerPath, "utf8"));
-    marker.files["docs/OLD.md"] = "abc123";
-    await writeFile(markerPath, JSON.stringify(marker, null, 2));
-    const result = await runUpdate({ target: dir });
-    assert.equal(result.kept, 4);
+    await runInit({ target: dir, minimal: true });
+    await write(
+      dir,
+      "markflow/.markflow.json",
+      JSON.stringify({
+        cli: "0.7.0",
+        methodology: "0.7.0",
+        template: "0.7.0",
+        project: "demo",
+        agent: "generic",
+        minimal: true,
+        files: { "docs/PRD.md": "abc123" },
+        rootFiles: { "AGENTS.md": "def456" },
+      })
+    );
+    const result = await runDoctor({ target: dir });
+    assert.equal(result.ok, true);
+    assert.equal(result.errors.length, 0);
   });
 
-  it("no marker fails", async (t) => {
+  it("update is no longer a command", async (t) => {
     const dir = await tempDir(t);
-    const result = await runUpdate({ target: dir });
-    assert.equal(result.ok, false);
-  });
-
-  it("restores a deleted agent file", async (t) => {
-    const dir = await tempDir(t);
-    await runInit({ target: dir, agent: "claude" });
-    await rm(join(dir, "CLAUDE.md"));
-    const result = await runUpdate({ target: dir });
-    assert.equal(result.restored, 1);
-    const text = await readFile(join(dir, "CLAUDE.md"), "utf8");
-    assert.ok(text.length > 0);
-  });
-
-  it("corrupt marker fails update with a clear error", async (t) => {
-    const dir = await tempDir(t);
-    await runInit({ target: dir });
-    await write(dir, "markflow/.markflow.json", "not json{");
     const result = runCli(["update"], dir);
     assert.equal(result.status, 1);
-    assert.match(result.stdout, /not valid JSON/);
-    assert.ok(!result.stdout.includes("SyntaxError"));
-  });
-
-  it("old version marker prints a note on update", async (t) => {
-    const dir = await tempDir(t);
-    await runInit({ target: dir });
-    const markerPath = join(dir, "markflow/.markflow.json");
-    const marker = JSON.parse(await readFile(markerPath, "utf8"));
-    marker.methodology = "0.1.0";
-    await writeFile(markerPath, JSON.stringify(marker, null, 2));
-    const result = runCli(["update"], dir);
-    assert.equal(result.status, 0);
-    assert.match(result.stdout, /differs from CLI version/);
-  });
-
-  it("update on an old marker prints the migrated line and bumps the marker", async (t) => {
-    const dir = await tempDir(t);
-    await runInit({ target: dir });
-    const markerPath = join(dir, "markflow/.markflow.json");
-    const marker = JSON.parse(await readFile(markerPath, "utf8"));
-    marker.methodology = "0.1.0";
-    await writeFile(markerPath, JSON.stringify(marker, null, 2));
-    const result = runCli(["update"], dir);
-    assert.equal(result.status, 0);
-    assert.match(result.stdout, /Migrated marker from 0\.1\.0 to 0\.7\.0/);
-    const after = JSON.parse(await readFile(markerPath, "utf8"));
-    assert.equal(after.methodology, "0.7.0");
-  });
-
-  it("preview prints the migrated line and changes no files", async (t) => {
-    const dir = await tempDir(t);
-    await runInit({ target: dir });
-    const markerPath = join(dir, "markflow/.markflow.json");
-    const marker = JSON.parse(await readFile(markerPath, "utf8"));
-    marker.methodology = "0.1.0";
-    await writeFile(markerPath, JSON.stringify(marker, null, 2));
-    await rm(join(dir, "markflow/docs/PRD.md"));
-    const result = runCli(["update", "--preview"], dir);
-    assert.equal(result.status, 0);
-    assert.match(result.stdout, /Migrated marker from 0\.1\.0 to 0\.7\.0/);
-    await assert.rejects(readFile(join(dir, "markflow/docs/PRD.md"), "utf8"));
-    const after = JSON.parse(await readFile(markerPath, "utf8"));
-    assert.equal(after.methodology, "0.1.0");
+    assert.match(result.stdout, /Unknown command update/);
   });
 });
 
@@ -2019,7 +1875,7 @@ describe("parser", () => {
     const dir = await tempDir(t);
     const result = runCli(["--version"], dir);
     assert.equal(result.status, 0);
-    assert.equal(result.stdout.trim(), "0.7.0");
+    assert.equal(result.stdout.trim(), "0.8.0");
   });
 
   it("corrupt marker fails init with a clear error", async (t) => {

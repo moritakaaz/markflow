@@ -4,22 +4,48 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { findTemplatesDir } from "./templates.js";
-import { MINIMAL_REQUIRED } from "./minimal.js";
+import { MINIMAL_REQUIRED, renderVariant } from "./minimal.js";
 import { discover } from "./discover.js";
 
 const REQUIRED = [
   "AGENTS.md",
   "markflow/README.md",
   "markflow/TASKS.md",
-  "markflow/CHANGELOG.md",
   "markflow/docs/PRD.md",
   "markflow/docs/ARCHITECTURE.md",
-  "markflow/docs/CODING_STANDARDS.md",
-  "markflow/docs/STACK.md",
-  "markflow/docs/TESTING.md",
   "markflow/specs/index.md",
   "markflow/.markflow.json",
 ];
+
+// Template files older versions created. Init no longer makes
+// them. Doctor warns when one is still there. It never deletes.
+const LEGACY_FILES = [
+  "markflow/.agents/MEMORY.md",
+  "markflow/.agents/PROMPTS.md",
+  "markflow/.agents/RULES.md",
+  "markflow/.agents/mcp.json",
+  "markflow/.agents/workflows/create-feature.md",
+  "markflow/.agents/workflows/implement-spec.md",
+  "markflow/.agents/workflows/review-spec.md",
+  "markflow/.agents/workflows/pre-deploy-check.md",
+  "markflow/CHANGELOG.md",
+  "markflow/apps/_template/README.md",
+  "markflow/apps/_template/TASKS.md",
+  "markflow/apps/_template/specs/_template.md",
+  "markflow/apps/_template/specs/index.md",
+  "markflow/docs/API.md",
+  "markflow/docs/DATA_MODEL.md",
+  "markflow/docs/DEPLOY.md",
+  "markflow/docs/GLOSSARY.md",
+  "markflow/docs/MCP.md",
+  "markflow/docs/STACK.md",
+  "markflow/docs/TESTING.md",
+  "markflow/docs/CODING_STANDARDS.md",
+  "markflow/docs/adr/001-initial-stack.md",
+];
+
+// Router files name other files. Every path they name must exist.
+const ROUTER_FILES = ["AGENTS.md", "markflow/README.md", "markflow/TASKS.md"];
 
 const AGENT_FILES = ["CLAUDE.md", ".cursor/rules/markflow.mdc"];
 
@@ -27,7 +53,6 @@ const AGENT_FILES = ["CLAUDE.md", ".cursor/rules/markflow.mdc"];
 const TBD_NOW = [
   "markflow/docs/PRD.md",
   "markflow/docs/ARCHITECTURE.md",
-  "markflow/docs/STACK.md",
   "markflow/TASKS.md",
 ];
 
@@ -73,26 +98,10 @@ const INSTRUCTIONS = [
   "Write what discovery found.",
   "Write where code lives.",
   "Write how a request or a job moves through the system.",
-  "Add one row per library.",
-  "Add one entry per term.",
-  "Write what you test at each level.",
+  "Add one row per need.",
+  "List the MCP servers this project uses.",
   "Write the exact command to run tests.",
-  "List the edge cases that often break.",
-  "Write your naming pattern here.",
-  "Write your function format here.",
-  "Write the order of parts in a file here.",
-  "List the main entities.",
-  "Write how entities link to each other.",
-  "Write the rules for data.",
-  "Write how schema changes are made and tested.",
-  "Write how auth works.",
-  "List each endpoint with method, path, request, and response.",
-  "Write the shared rules.",
   "Write the steps from main branch to production.",
-  "List the env vars that are required.",
-  "Write how to roll back a bad release.",
-  "Add one entry per server.",
-  "Write how the master config in `.agents/mcp.json` is copied to your AI tool.",
   "Write what this feature must do in one or two sentences.",
   "Write who uses this feature.",
   "List what must be true when this feature is done.",
@@ -103,7 +112,7 @@ const INSTRUCTIONS = [
   "List the options you considered.",
   "Write what you picked and why.",
   "Write Draft or Approved.",
-  "Write the picked stack and the main reason.",
+  "Move a finished line here from Active.",
 ];
 
 // Remove HTML comments, so hidden instructions do not count as visible text.
@@ -290,11 +299,7 @@ export async function runDoctor(options) {
     if (
       marker === null ||
       typeof marker !== "object" ||
-      Array.isArray(marker) ||
-      (marker.files !== undefined &&
-        (typeof marker.files !== "object" ||
-          marker.files === null ||
-          Array.isArray(marker.files)))
+      Array.isArray(marker)
     ) {
       console.log(
         "Error markflow/.markflow.json is not valid JSON. Fix the file or delete it, then run init again."
@@ -302,7 +307,7 @@ export async function runDoctor(options) {
       errors.push("markflow/.markflow.json");
       marker = null;
       markerBad = true;
-    } else if (!marker.cli || !marker.template || !marker.methodology) {
+    } else if (!marker.version && !marker.cli) {
       console.log("Error Missing version in .markflow.json");
       errors.push("markflow/.markflow.json");
     }
@@ -322,13 +327,52 @@ export async function runDoctor(options) {
       errors.push(file);
     }
   }
-  if (marker && marker.files) {
-    for (const rel of Object.keys(marker.files)) {
-      try {
-        await stat(join(root, "markflow", rel));
-      } catch {
-        console.log("Warning Tracked file missing " + rel);
-        warnings.push(rel);
+  for (const rel of LEGACY_FILES) {
+    try {
+      await stat(join(root, rel));
+      console.log(
+        "Warning Legacy file " +
+          rel +
+          ". Markflow no longer creates it. Delete it when you are sure."
+      );
+      warnings.push(rel);
+    } catch {
+      // Not there, so nothing to warn about.
+    }
+  }
+  for (const rel of ROUTER_FILES) {
+    let text;
+    try {
+      text = await readFile(join(root, rel), "utf8");
+    } catch {
+      continue;
+    }
+    const named = new Set();
+    for (const match of text.matchAll(/`([A-Za-z0-9_./-]+)`/g)) {
+      if (match[1].includes("/") || match[1].endsWith(".md")) {
+        named.add(match[1]);
+      }
+    }
+    for (const match of text.matchAll(/(?<![A-Za-z0-9_./-])(markflow\/[A-Za-z0-9_./-]+)/g)) {
+      named.add(match[1].replace(/[.,)]+$/, ""));
+    }
+    for (const path of named) {
+      if (path.includes("{{")) {
+        continue;
+      }
+      let found = false;
+      for (const base of [root, dirname(join(root, rel)), join(root, "markflow")]) {
+        try {
+          await stat(join(base, path));
+          found = true;
+          break;
+        } catch {
+          // Try the next base.
+        }
+      }
+      if (!found) {
+        console.log("Error Dead reference in " + rel + " to " + path);
+        errors.push(rel);
       }
     }
   }
@@ -418,11 +462,12 @@ export async function runDoctor(options) {
       ["markflow/docs/ARCHITECTURE.md", "ARCHITECTURE"],
       ["markflow/TASKS.md", "TASKS"],
     ]) {
-      const templateText = (
-        await readFile(join(templatesDir, rel), "utf8")
-      )
-        .split("{{project_name}}")
-        .join(projectName);
+      const templateText = renderVariant(
+        (await readFile(join(templatesDir, rel), "utf8"))
+          .split("{{project_name}}")
+          .join(projectName),
+        marker !== null && marker.minimal === true
+      );
       const text = await readFile(join(root, rel), "utf8");
       if (text === templateText) {
         console.log("Warning " + label + " is still the template " + rel);
@@ -501,64 +546,8 @@ export async function runDoctor(options) {
         // Missing ARCHITECTURE.md is already reported above.
       }
     }
-    try {
-      const stackText = await readFile(
-        join(root, "markflow/docs/STACK.md"),
-        "utf8"
-      );
-      const listed = sectionLines(stackText, "Detected dependencies");
-      if (listed !== null) {
-        const names = found.dependencies.map((d) => d.name);
-        for (const line of listed) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith("- ")) {
-            continue;
-          }
-          const name = trimmed.slice(2).split(" from ")[0].trim();
-          if (name && !names.includes(name)) {
-            console.log(
-              "Warning Dependency " +
-                name +
-                " listed in STACK.md not found in project"
-            );
-            warnings.push("markflow/docs/STACK.md");
-          }
-        }
-      }
-    } catch {
-      // Missing STACK.md is already reported above.
-    }
   } catch {
     // Discovery failed, so skip the drift checks.
-  }
-  // Monorepo apps. A listed app dir must still exist on disk.
-  if (!stillTemplate.includes("markflow/docs/ARCHITECTURE.md")) {
-    try {
-      const archText = await readFile(
-        join(root, "markflow/docs/ARCHITECTURE.md"),
-        "utf8"
-      );
-      const apps = sectionLines(archText, "Apps");
-      if (apps !== null) {
-        for (const line of apps) {
-          const match = line.trim().match(/^-\s*([^\s.]+)/);
-          if (!match) {
-            continue;
-          }
-          const dir = match[1];
-          try {
-            await stat(join(root, dir));
-          } catch {
-            console.log(
-              "Warning App " + dir + " listed in ARCHITECTURE.md not found"
-            );
-            warnings.push("markflow/docs/ARCHITECTURE.md");
-          }
-        }
-      }
-    } catch {
-      // Missing ARCHITECTURE.md is already reported above.
-    }
   }
   let specTotal = 0;
   let specDraft = 0;
@@ -806,58 +795,10 @@ export async function runDoctor(options) {
       }
     }
   }
-  // Per app folders live two levels under markflow/apps,
-  // one level for the area and one for the member.
-  async function listAppDirs() {
-    const out = [];
-    let areas = [];
-    try {
-      areas = await readdir(join(root, "markflow/apps"), {
-        withFileTypes: true,
-      });
-    } catch {
-      return out;
-    }
-    for (const area of areas) {
-      if (!area.isDirectory()) {
-        continue;
-      }
-      let members = [];
-      try {
-        members = await readdir(join(root, "markflow/apps", area.name), {
-          withFileTypes: true,
-        });
-      } catch {
-        continue;
-      }
-      for (const member of members) {
-        if (member.isDirectory()) {
-          out.push(area.name + "/" + member.name);
-        }
-      }
-    }
-    return out;
-  }
   try {
     await checkSpecDir("markflow/specs", "markflow/specs/index.md");
   } catch {
     // Missing specs folder is already reported above.
-  }
-  for (const appDir of await listAppDirs()) {
-    const appRel = "markflow/apps/" + appDir;
-    for (const file of [appRel + "/TASKS.md", appRel + "/specs/index.md"]) {
-      try {
-        await stat(join(root, file));
-      } catch {
-        console.log("Error Missing " + file);
-        errors.push(file);
-      }
-    }
-    try {
-      await checkSpecDir(appRel + "/specs", appRel + "/specs/index.md");
-    } catch {
-      // Missing index or specs folder is already reported above.
-    }
   }
   console.log("Info " + tbdNow + " TBD left to decide now.");
   console.log("Info " + tbdLater + " TBD left for later.");

@@ -5,13 +5,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runDoctor } from "./doctor.js";
 import { runInit } from "./init.js";
-import { runUpdate } from "./update.js";
 
 const HELP = [
   "Usage",
   "  markflow init [--agent generic|claude|codex|cursor|copilot] [--minimal]",
   "  markflow doctor [--strict]",
-  "  markflow update [--preview]",
   "  markflow --help",
   "  markflow --version",
 ].join("\n");
@@ -44,9 +42,6 @@ if (args.length === 0) {
   await printVersion();
 } else if (args[0] === "doctor") {
   const result = await runDoctor({ strict: args.includes("--strict") });
-  process.exitCode = result.ok ? 0 : 1;
-} else if (args[0] === "update") {
-  const result = await runUpdate({ preview: args.includes("--preview") });
   process.exitCode = result.ok ? 0 : 1;
 } else if (args[0] === "init") {
   const result = await runInit({
