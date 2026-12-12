@@ -22,11 +22,11 @@ If a new stack appears, add a new adapter. Do not change the core to fit one sta
 
 Not every task needs the same process. Markflow matches the process to the task.
 
-Level 1 is for a small fix. The change is tiny and low risk. It needs a short note, a code change, and a test run. It does not need a full spec.
+Level 1 is for a small fix. The change is tiny and low risk. It needs a code change, a test run, and a Done line in TASKS.md. It does not need a full spec.
 
-Level 2 is for a normal feature. It needs a spec, a code change, and tests. It needs a short review.
+Level 2 is for a normal feature. It needs a spec, a code change, tests, and a doc sync. It needs a short review.
 
-Level 3 is for a large or risky feature. It needs a full spec, a review before coding, tests, and evidence of verification. It may need an ADR when it changes architecture. See docs/VERIFICATION.md for what a verified spec means.
+Level 3 is for a large or risky feature. It needs a full spec, a review before coding, tests, and evidence of verification. It may need an ADR when it changes architecture. A spec is verified when it is Done and it names implementation files and test files that exist.
 
 The level is set by scope and risk, not by who does the work. A human and an AI agent follow the same levels.
 
@@ -34,9 +34,9 @@ Test each workflow with a real AI agent. See docs/AGENT_TESTING.md for the steps
 
 ## Monorepo and multi language projects
 
-A monorepo can hold more than one app and more than one language. Markflow handles it by scoping docs per area. Init creates a folder per app under markflow/apps, with its own README, TASKS.md, specs, and spec template. Each area can have its own specs and tasks. Shared decisions go in the top level docs.
+A monorepo can hold more than one app and more than one language. Discovery still scans nested members and lists them in the Apps section of ARCHITECTURE.md. The docs stay in one markflow folder. One PRD, one architecture doc, one specs index, and one task list cover the whole repo.
 
-Do not force one stack on the whole monorepo. Let each area keep its own context.
+Do not force one stack on the whole monorepo. Name each member and its stack in ARCHITECTURE.md.
 
 ## What adaptation is not
 

@@ -4,6 +4,24 @@ All notable changes to Markflow will be noted here. The format is simple. Newest
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-12
+
+Breaking changes. Read this before you upgrade.
+
+- Remove the update command. Run init again to add missing files. Init never overwrites a file you filled.
+- Remove the file hash system. Old markers with hashes still read fine. The hashes are ignored.
+- Use one version number. The marker holds version, project, agent, minimal, and discovery.
+- Slim the full template set from 33 files to 11 files. Minimal stays 7 files.
+- Merge stack, libraries, MCP servers, testing, and deploy notes into ARCHITECTURE.md.
+- Merge code rules into AGENTS.md.
+- Keep three workflows. Onboarding, resume, and sync docs.
+- Remove per app docs for monorepos. Discovery still lists members in ARCHITECTURE.md.
+- Give AGENTS.md, the markflow README, and TASKS.md minimal and full variants. A minimal project names no file that init did not create.
+- Doctor errors on a dead reference. A path named in a router file must exist.
+- Doctor warns on legacy template files. It never deletes them. Delete them yourself when you are sure.
+- Sync is part of done. A Done line in TASKS.md means the docs match the code.
+- Grow the CLI test suite to 132 tests
+
 ## 0.7.0 - 2026-11-29
 
 - Add migration notes for 0.6.0

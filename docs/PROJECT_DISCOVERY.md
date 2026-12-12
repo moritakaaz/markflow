@@ -22,7 +22,7 @@ It also reads configs that are already there. Examples are framework configs, te
 
 Discovery scans nested members too. A manifest three levels deep inside apps or packages still counts. It also reads workspace evidence such as a workspaces field or a workspace file at the root. A repo counts as a monorepo when workspace evidence exists or when manifests live in more than one member area.
 
-Discovery also reads MCP config files at the root. It collects the server names from .mcp.json, mcp.json, .cursor/mcp.json, and .vscode/mcp.json. Init writes the names into markflow/docs/MCP.md and stores them in the version marker.
+Discovery also reads MCP config files at the root. It collects the server names from .mcp.json, mcp.json, .cursor/mcp.json, and .vscode/mcp.json. Init writes the names into ARCHITECTURE.md and stores them in the version marker.
 
 ## What discovery does not do
 
@@ -42,7 +42,7 @@ Both modes use the same method. The only difference is how much context exists a
 
 ## Doctor drift checks
 
-Doctor runs discovery again and compares the result with the docs. It warns when the language line in ARCHITECTURE.md names a stack discovery did not find. It warns when a dependency listed in the Detected dependencies section of STACK.md is no longer in the project. Doctor only compares what discovery can see. It cannot check prose claims. A sentence that says the app uses one database while the code uses another stays unchecked. Doctor also checks that a test file names the code it tests. It reads the test file and looks for the code file name. It cannot check that the code is correct. A test that names the code but tests the wrong thing stays unchecked.
+Doctor runs discovery again and compares the result with the docs. It warns when the language line in ARCHITECTURE.md names a stack discovery did not find. Doctor also errors on a dead reference. A path named in AGENTS.md, the markflow README, or TASKS.md must exist on disk. It warns on legacy template files from older versions and never deletes them. Doctor only compares what discovery can see. It cannot check prose claims. A sentence that says the app uses one database while the code uses another stays unchecked. Doctor also checks that a test file names the code it tests. It reads the test file and looks for the code file name. It cannot check that the code is correct. A test that names the code but tests the wrong thing stays unchecked.
 
 ## Output of discovery
 

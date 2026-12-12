@@ -20,7 +20,7 @@ Adapt to the repo you find. Do not force a new structure on it. Read manifest fi
 
 ## Non-destructive
 
-Never overwrite existing files without explicit approval. Never delete user docs or code by default. An update must show what will change and ask first when a file was edited by the user.
+Never overwrite existing files without explicit approval. Never delete user docs or code by default. Init only adds files that are missing. Doctor warns about legacy files. It never deletes them.
 
 ## Progressive adoption
 
@@ -33,6 +33,14 @@ Never invent project architecture or technical decisions. If Markflow cannot tel
 ## Adaptive complexity
 
 Match the process to the task. A small bug fix does not need a full spec and approval. A large feature does. Risk and scope decide how strict the workflow is, not habit.
+
+## Every file earns its place
+
+A template file must prove it is worth reading. If a project can run well without it, it does not ship. No doc may point at a file that init did not create. Doctor errors on a dead reference.
+
+## Sync is part of done
+
+Work is not done until the docs match the code. When code changes, update the docs that describe it and run doctor. Only then move the task to Done. A Done line means the docs are in sync.
 
 ## What Markdown holds
 

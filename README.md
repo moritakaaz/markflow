@@ -29,7 +29,7 @@ First, Markflow looks at the repo. It checks manifest files and configs to learn
 
 Next, it creates a `markflow` folder and an `AGENTS.md` file in your repo. The `markflow` folder holds your PRD, architecture notes, specs, and tasks. The `AGENTS.md` file tells an AI agent where to start and what to read.
 
-Then you write specs in Markdown. An AI agent reads the spec, checks the coding standards, and writes code and tests. A human can do the same work without AI. The spec stays readable for both.
+Then you write specs in Markdown. An AI agent reads the spec and the rules in AGENTS.md, and writes code and tests. A human can do the same work without AI. The spec stays readable for both.
 
 If a check fails, you go back to the Markdown first. You fix the spec or the code, then you test again. That loop is the core of Markflow.
 
@@ -48,19 +48,18 @@ Run these in your repo after install. See packages/cli/README.md for the full li
 ```sh
 npx @moritakaaz/markflow init
 npx @moritakaaz/markflow doctor
-npx @moritakaaz/markflow update
 npx @moritakaaz/markflow --help
 ```
 
 Use `init --minimal` for a small starter set. Use `init --agent claude` to also create CLAUDE.md. The agent flag takes generic, claude, codex, cursor, or copilot. The default is generic.
 
-Run `update --preview` to see what would change before update runs.
+Run plain `init` again to add files that are missing. It never overwrites a file you filled.
 
 Run `--help` to see all commands and flags. Run `--version` to see the CLI version.
 
 ## Small projects
 
-Use `init --minimal` for a small project. It creates 7 files instead of 33. You still get onboarding, specs, and doctor.
+Use `init --minimal` for a small project. It creates 7 files instead of 11. You still get onboarding, specs, and doctor.
 
 Run plain `init` later to upgrade to the full set. Files you already filled stay as they are.
 
@@ -73,6 +72,23 @@ Skip Markflow for a one off script you will never open again.
 3. Write your first spec in `markflow/specs` and list it in `markflow/specs/index.md`.
 4. Run doctor to check the docs, then start coding from the approved spec.
 
+## Doctor and verified specs
+
+Doctor checks the docs layer. It errors on missing files, leftover placeholders, broken links, and dead references. A dead reference is a path named in AGENTS.md, the markflow README, or TASKS.md that does not exist. Doctor warns on legacy files from older versions. It never deletes them.
+
+A spec is verified when it is Done and it names implementation files that exist and test files that exist. Doctor counts verified specs in its Info line. Doctor cannot check that the code does what the spec says. A human or a review still has to read the code and the test.
+
+Sync is part of done. When code changes, update the docs that describe it and run doctor before you move a task to Done.
+
+You can run doctor in CI. This example uses GitHub Actions.
+
+```yaml
+- uses: actions/setup-node@v4
+  with:
+    node-version: 22
+- run: npx @moritakaaz/markflow doctor
+```
+
 ## Without Node
 
 Markflow works without Node. The docs are plain Markdown. Copy the templates by hand. See docs/MANUAL_SETUP.md for the steps.
@@ -84,13 +100,15 @@ Markflow works without Node. The docs are plain Markdown. Copy the templates by 
 - One method works across languages and frameworks. Adapters handle the differences per agent and per stack.
 - Work matches its size. A small bug fix does not need the same process as a large feature.
 - No file is overwritten without approval. Adoption can be step by step.
+- Every file must earn its place. No doc may point at a file that does not exist.
+- Sync is part of done. A Done line means the docs match the code.
 
 Read `docs/PRINCIPLES.md` for the full list.
 
 ## Repo layout
 
 - `docs` holds the methodology. Start with `PRINCIPLES.md`, then `PROJECT_DISCOVERY.md` and `ADAPTATION.md`. Read `docs/EXAMPLE.md` for a bad doc next to a good doc.
-- `packages/cli` holds the command line tool. It has the init, doctor, and update commands.
+- `packages/cli` holds the command line tool. It has the init and doctor commands.
 - `templates/base` holds the files init copies into a repo. That includes AGENTS.md and the markflow folder.
 - `.github/workflows` holds the CI workflow. It runs the CLI tests on Node 18 and 22.
 - `README.md` is this file. It stays short.
