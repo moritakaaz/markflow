@@ -24,6 +24,40 @@ Do not read when. You need one feature detail. Open its spec instead.
 2. TBD
 3. TBD
 
+## Libraries
+
+<!-- markflow:instruction: Add one row per need. The need comes from the project, not from this table. Keep the reason short. Do not add a library without a need and a reason. -->
+
+| Need | Library | Reason |
+|---|---|---|
+
+## MCP servers
+
+<!-- markflow:instruction: List the MCP servers this project uses. Write the name and what it is for. Do not write API keys here. Use env vars. -->
+
+- TBD
+
+## Testing
+
+<!-- markflow:instruction: Write the exact command to run tests. Write what a pass looks like. Write what you test at each level. -->
+
+- Command. TBD
+
+## Deploy
+
+<!-- markflow:instruction: Write the steps from main branch to production. List the env vars that are required, with example values only. Write how to roll back a bad release. -->
+
+1. TBD
+
+## Data and API
+
+This project does not need a separate data or API doc yet. When the schema or the endpoints grow past a short section here, write that doc and link it from this section.
+
 ## Decisions
 
-Link to ADRs in `adr` when a choice affects architecture. Do not repeat the full reason here.
+<!-- markflow:full -->
+Use `adr/_template.md` when a choice affects architecture. Link to the ADR here. Do not repeat the full reason here.
+<!-- /markflow:full -->
+<!-- markflow:minimal -->
+Record a choice that affects architecture here in one or two lines. Say what you picked and give the reason.
+<!-- /markflow:minimal -->
