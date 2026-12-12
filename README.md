@@ -35,7 +35,9 @@ If a check fails, you go back to the Markdown first. You fix the spec or the cod
 
 ## Install
 
-Run this in your repo. It needs Node 18 or newer. It does not install app dependencies.
+Node is only for the CLI. Markflow itself is plain Markdown. If Node is not your stack, do not install it for this. Copy the templates by hand instead. See docs/MANUAL_SETUP.md. You lose stack detection and doctor. You keep the docs, the workflows, and the rules.
+
+With Node 18 or newer, run this in your repo. It does not install app dependencies.
 
 ```sh
 npx @moritakaaz/markflow init
@@ -82,6 +84,12 @@ A repo with no Markflow yet. The agent sets it up and interviews you once.
 Clone <repo link>, run npx @moritakaaz/markflow init --minimal, read AGENTS.md, then start onboarding. Ask me one question at a time.
 ```
 
+The same setup with no Node. The agent copies the templates by hand and installs nothing.
+
+```text
+Clone <repo link>. Then clone https://github.com/moritakaaz/markflow into a temp folder and follow its docs/MANUAL_SETUP.md for the minimal set. Replace the placeholders, remove the variant markers, read AGENTS.md, then start onboarding. Ask me one question at a time. Do not install Node.
+```
+
 A repo that already uses Markflow, in a new session. The agent reports where work stopped and waits.
 
 ```text
@@ -119,7 +127,7 @@ You can run doctor in CI. This example uses GitHub Actions.
 
 ## Without Node
 
-Markflow works without Node. The docs are plain Markdown. Copy the templates by hand. See docs/MANUAL_SETUP.md for the steps.
+Markflow works without Node. The docs are plain Markdown. Copy the templates by hand, or hand the no Node prompt above to your agent. See docs/MANUAL_SETUP.md for the steps and the hand checklist that replaces doctor.
 
 ## Core ideas
 

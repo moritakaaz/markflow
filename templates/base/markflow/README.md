@@ -46,4 +46,4 @@ Read AGENTS.md, then <your task>. Follow the work levels, sync the docs, and run
 
 ## Sync is part of done
 
-When code changes, update the docs that describe it. Run doctor. Only then move the task to Done in `TASKS.md`.
+When code changes, update the docs that describe it. Run doctor. Only then move the task to Done in `TASKS.md`. Doctor needs Node. With no Node, check by hand that every path named in AGENTS.md, this README, and `TASKS.md` exists, and that no placeholder is left.

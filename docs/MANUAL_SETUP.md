@@ -1,6 +1,14 @@
 # Manual setup
 
-This guide shows how to use Markflow without Node. Read it when you want the docs layer but you do not want to install Node or run the CLI.
+This guide shows how to use Markflow without Node. Read it when you want the docs layer but you do not want to install Node or run the CLI. Node is not your stack. That is fine. The CLI is a helper, not the method.
+
+## Say this to your agent
+
+An agent can do this setup for you. Paste this line with your repo link.
+
+```text
+Clone <repo link>. Then clone https://github.com/moritakaaz/markflow into a temp folder and follow its docs/MANUAL_SETUP.md for the minimal set. Replace the placeholders, remove the variant markers, read AGENTS.md, then start onboarding. Ask me one question at a time. Do not install Node.
+```
 
 ## Copy the templates
 
@@ -29,17 +37,16 @@ alwaysApply: true
 
 ## What you miss without the CLI
 
-Init does not detect your stack, so fill ARCHITECTURE.md by hand. Doctor does not check your files, so check by hand that the required files exist and no {{project_name}} is left.
+Init does not detect your stack, so fill ARCHITECTURE.md by hand. Doctor needs Node, so run this checklist by hand instead. It covers the checks that matter most.
 
-- AGENTS.md
-- markflow/README.md
-- markflow/TASKS.md
-- markflow/docs/PRD.md
-- markflow/docs/ARCHITECTURE.md
-- markflow/specs/index.md
-- markflow/.markflow.json
+- These files exist. AGENTS.md, markflow/README.md, markflow/TASKS.md, markflow/docs/PRD.md, markflow/docs/ARCHITECTURE.md, and markflow/specs/index.md.
+- No {{project_name}} is left in any file.
+- No variant marker line is left in any file.
+- Every path named in AGENTS.md, the markflow README, and TASKS.md exists on disk.
+- Every spec file is listed in markflow/specs/index.md with the same status as the spec.
+- A Done spec names implementation files and test files that exist.
 
-Nothing restores a missing file for you, so copy it from the templates by hand. The version marker markflow/.markflow.json is made by the CLI, so you can skip it.
+Nothing restores a missing file for you, so copy it from the templates by hand. The version marker markflow/.markflow.json is made by the CLI, so you can skip it. Nothing needs it.
 
 ## Later
 
