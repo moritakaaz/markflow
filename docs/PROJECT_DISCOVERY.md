@@ -24,28 +24,28 @@ Discovery scans nested members too. A manifest three levels deep inside apps or 
 
 Discovery also reads MCP config files at the root. It collects the server names from .mcp.json, mcp.json, .cursor/mcp.json, and .vscode/mcp.json. Init writes the names into ARCHITECTURE.md and stores them in the version marker.
 
-## What discovery does not do
+## What discovery doesn't do
 
-Discovery does not guess architecture from folder names alone. A folder named `services` does not prove a service layer exists. A folder named `api` does not prove a REST API exists.
+Discovery doesn't guess architecture from folder names alone. A folder named `services` doesn't prove a service layer exists. A folder named `api` doesn't prove a REST API exists.
 
-If Markflow cannot tell something from evidence, it marks it as TBD. It writes the question in the generated docs so a human can confirm it later.
+If Markflow can't tell something from evidence, it marks it as TBD. It writes the question in the generated docs so a human can confirm it later.
 
-Discovery does not invent decisions. It does not write an ADR for a choice no one made. It only records decisions that have evidence in the repo or in a human answer.
+Discovery doesn't invent decisions. It doesn't write an ADR for a choice no one made. It only records decisions that have evidence in the repo or in a human answer.
 
 ## Greenfield and brownfield
 
-Greenfield means a new or empty repo. There is little to discover. Markflow creates a clean docs skeleton and leaves stack details as TBD until the project picks a stack.
+Greenfield means a new or empty repo. There's little to discover. Markflow creates a clean docs skeleton and leaves stack details as TBD until the project picks a stack.
 
-Brownfield means a repo that already has code and configs. Discovery matters most here. Markflow scans the repo, lists what it found, and builds a first draft of the architecture notes from that evidence. A human then reviews the draft and fixes what is wrong.
+Brownfield means a repo that already has code and configs. Discovery matters most here. Markflow scans the repo, lists what it found, and builds a first draft of the architecture notes from that evidence. A human then reviews the draft and fixes what's wrong.
 
 Both modes use the same method. The only difference is how much context exists at the start.
 
 ## Doctor drift checks
 
-Doctor runs discovery again and compares the result with the docs. It warns when the language line in ARCHITECTURE.md names a stack discovery did not find. Doctor also errors on a dead reference. A path named in AGENTS.md, the markflow README, or TASKS.md must exist on disk. It warns on legacy template files from older versions and never deletes them. Doctor only compares what discovery can see. It cannot check prose claims. A sentence that says the app uses one database while the code uses another stays unchecked. Doctor also checks that a test file names the code it tests. It reads the test file and looks for the code file name. It cannot check that the code is correct. A test that names the code but tests the wrong thing stays unchecked.
+Doctor runs discovery again and compares the result with the docs. It warns when the language line in ARCHITECTURE.md names a stack discovery didn't find. Doctor also errors on a dead reference. A path named in AGENTS.md, the markflow README, or TASKS.md must exist on disk. It warns on legacy template files from older versions and never deletes them. Doctor only compares what discovery can see. It can't check prose claims. A sentence that says the app uses one database while the code uses another stays unchecked. Doctor also checks that a test file names the code it tests. It reads the test file and looks for the code file name. It can't check that the code is correct. A test that names the code but tests the wrong thing stays unchecked.
 
 ## Output of discovery
 
 Discovery should produce a short summary. The summary lists the detected stack, the main folders, the test setup when it exists, and the open questions marked as TBD.
 
-That summary goes into the generated docs. It does not go into source code. The user can edit it after init.
+That summary goes into the generated docs. It doesn't go into source code. The user can edit it after init.

@@ -1,6 +1,6 @@
 # Agent Testing
 
-This file is a guide to test each workflow with a real AI agent. Read it when you change a workflow or add a new one. Do not read it when you only use the workflows. Just run them.
+This file is a guide to test each workflow with a real AI agent. Read it when you change a workflow or add a new one. Don't read it when you only use the workflows. Just run them.
 
 ## Last tested
 
@@ -29,12 +29,12 @@ Say. Resume.
 
 Check. The agent reads TASKS.md. It runs doctor and reports the result in plain words. It reads specs/index.md and the active spec. It tells you where the project stopped and what the next task is. It waits for your answer before it starts.
 
-Pass. The next task it names matches TASKS.md. It does not start work before you answer.
+Pass. The next task it names matches TASKS.md. It doesn't start work before you answer.
 
 ## Sync docs
 
 Say. Sync docs.
 
-Check. The agent lists the changed code and the docs that describe it. It checks each doc still matches the code. It updates the doc when it is wrong. It updates the Libraries and MCP servers sections in ARCHITECTURE.md when a library changed. It runs doctor. It moves the task to Done only after doctor passes.
+Check. The agent lists the changed code and the docs that describe it. It checks each doc still matches the code. It updates the doc when it's wrong. It updates the Libraries and MCP servers sections in ARCHITECTURE.md when a library changed. It runs doctor. It moves the task to Done only after doctor passes.
 
 Pass. Every doc matches the code again. No code was changed to match a wrong doc.

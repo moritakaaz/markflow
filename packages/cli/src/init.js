@@ -1,5 +1,5 @@
 // Init copies the base templates into a repo.
-// It is non-interactive by default.
+// It's non-interactive by default.
 // It never overwrites an existing file. Run it again to add
 // files that are missing, for example to upgrade a minimal
 // project to the full set.
@@ -56,7 +56,7 @@ async function copyDir(src, dest, projectName, base, createdPaths, filter, minim
       await stat(destPath);
       continue;
     } catch {
-      // File does not exist yet, so init can create it.
+      // File doesn't exist yet, so init can create it.
     }
     const text = await readFile(srcPath, "utf8");
     const replaced = renderVariant(
@@ -128,7 +128,7 @@ export async function runInit(options) {
       Array.isArray(oldMarker)
     ) {
       console.log(
-        "Error markflow/.markflow.json is not valid JSON. Fix the file or delete it, then run init again."
+        "Error markflow/.markflow.json isn't valid JSON. Fix the file or delete it, then run init again."
       );
       return { agent, copied: 0, ok: false, minimal };
     }
@@ -158,7 +158,7 @@ export async function runInit(options) {
     minimal
   );
   // Discovery writes into ARCHITECTURE.md only, and only when
-  // this run created it. A file the user edited stays as it is.
+  // this run created it. A file the user edited stays as it's.
   if (!archExisted && (await exists(archPath))) {
     let filled = await readFile(archPath, "utf8");
     if (context.stacks.length > 0) {
@@ -224,7 +224,7 @@ export async function runInit(options) {
       console.log(file.path + " already exists.");
       continue;
     } catch {
-      // File does not exist yet, so init can create it.
+      // File doesn't exist yet, so init can create it.
     }
     const content = file.frontmatter
       ? file.frontmatter + "\n" + agentsText

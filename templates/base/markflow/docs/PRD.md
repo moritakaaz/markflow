@@ -2,7 +2,7 @@
 
 Purpose. This file explains what {{project_name}} is for, who uses it, and what it must do.
 Read when. You start a new feature or check if a feature still fits the vision.
-Do not read when. You need code detail. Open a spec in `specs` instead.
+Don't read when. You need code detail. Open a spec in `specs` instead.
 
 ## Vision
 
@@ -27,10 +27,10 @@ Do not read when. You need code detail. Open a spec in `specs` instead.
 
 ## Out of scope
 
-<!-- markflow:instruction: List what this project will not do. This stops scope creep early. -->
+<!-- markflow:instruction: List what this project won't do. This stops scope creep early. -->
 
 - TBD
 
 ## Success
 
-<!-- markflow:instruction: Write how you will know this project works. Use plain words. Avoid numbers you cannot check. -->
+<!-- markflow:instruction: Write how you'll know this project works. Use plain words. Avoid numbers you can't check. -->

@@ -1,8 +1,8 @@
 # markflow
 
-Purpose. This folder holds all project context for {{project_name}}. It is the single place for intent, decisions, specs, and tasks.
+Purpose. This folder holds all project context for {{project_name}}. It's the single place for intent, decisions, specs, and tasks.
 Read when. You start work on this project or you need to know why something was built this way.
-Do not read when. You only need one specific spec. Open that spec directly instead.
+Don't read when. You only need one specific spec. Open that spec directly instead.
 
 ## Map
 
@@ -22,11 +22,11 @@ Do not read when. You only need one specific spec. Open that spec directly inste
 
 Work has three levels. Pick the level by scope and risk.
 
-- Level 1 is for a small fix. It needs a code change, a test run, and a Done line in `TASKS.md`. It does not need a full spec.
+- Level 1 is for a small fix. It needs a code change, a test run, and a Done line in `TASKS.md`. It doesn't need a full spec.
 - Level 2 is for a normal feature. It needs a spec, a code change, tests, and a doc sync. It needs a short review.
 - Level 3 is for a large or risky feature. It needs a full spec, a review before coding, tests, and evidence. It may need an ADR when it changes architecture.
 
-Onboarding and resume are not leveled. Onboarding starts a new project. Resume starts a new session.
+Onboarding and resume aren't leveled. Onboarding starts a new project. Resume starts a new session.
 
 ## Say this to your agent
 

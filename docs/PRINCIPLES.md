@@ -8,11 +8,11 @@ Markflow never inits, installs, or changes an app framework. It only adds docs a
 
 ## Language agnostic
 
-The core method does not depend on one language. It works for JavaScript, Python, PHP, Go, Rust, Java, and more. Language details live in adapters, not in the core.
+The core method doesn't depend on one language. It works for JavaScript, Python, PHP, Go, Rust, Java, and more. Language details live in adapters, not in the core.
 
 ## Agent agnostic
 
-The core method does not depend on one AI agent. It works for Codex, Claude, Cursor, Copilot, and generic agents. Agent differences live in adapters, not in the core.
+The core method doesn't depend on one AI agent. It works for Codex, Claude, Cursor, Copilot, and generic agents. Agent differences live in adapters, not in the core.
 
 ## Repository first
 
@@ -24,23 +24,23 @@ Never overwrite existing files without explicit approval. Never delete user docs
 
 ## Progressive adoption
 
-A project can adopt Markflow step by step. It does not need to use every doc or workflow at once. Start small. Add more when it helps.
+A project can adopt Markflow step by step. It doesn't need to use every doc or workflow at once. Start small. Add more when it helps.
 
 ## Evidence based context
 
-Never invent project architecture or technical decisions. If Markflow cannot tell something from the repo, mark it as TBD. Ask a human to confirm it. A guess in docs becomes a bug later.
+Never invent project architecture or technical decisions. If Markflow can't tell something from the repo, mark it as TBD. Ask a human to confirm it. A guess in docs becomes a bug later.
 
 ## Adaptive complexity
 
-Match the process to the task. A small bug fix does not need a full spec and approval. A large feature does. Risk and scope decide how strict the workflow is, not habit.
+Match the process to the task. A small bug fix doesn't need a full spec and approval. A large feature does. Risk and scope decide how strict the workflow is, not habit.
 
 ## Every file earns its place
 
-A template file must prove it is worth reading. If a project can run well without it, it does not ship. No doc may point at a file that init did not create. Doctor errors on a dead reference.
+A template file must prove it's worth reading. If a project can run well without it, it doesn't ship. No doc may point at a file that init didn't create. Doctor errors on a dead reference.
 
 ## Sync is part of done
 
-Work is not done until the docs match the code. When code changes, update the docs that describe it and run doctor. Only then move the task to Done. A Done line means the docs are in sync.
+Work isn't done until the docs match the code. When code changes, update the docs that describe it and run doctor. Only then move the task to Done. A Done line means the docs are in sync.
 
 ## What Markdown holds
 

@@ -8,22 +8,22 @@ Run tests with npm test from this folder. Tests use temp dirs only. They never t
 
 ## Usage
 
-Install it with npx @moritakaaz/markflow init. Then run one of these commands. A command you do not know is rejected and creates no files.
+Install it with npx @moritakaaz/markflow init. Then run one of these commands. A command you don't know is rejected and creates no files.
 
 - `markflow init` creates the docs layer in the current repo. It creates 11 files. Run it again to add files that are missing. It never overwrites a file you filled.
 - `markflow init --minimal` creates only PRD, ARCHITECTURE, one spec, and TASKS, plus AGENTS.md and the markflow README. Doctor checks only those files in a minimal project. Run plain `markflow init` later to add the rest.
 - `markflow init --agent claude` also creates CLAUDE.md. Use `--agent codex` for Codex, which reads AGENTS.md. Use `--agent cursor` for .cursor/rules/markflow.mdc. Use `--agent copilot` for .github/copilot-instructions.md.
-- `markflow doctor` checks the docs layer for missing files, leftover placeholders, broken internal links, dead references, and specs missing from the index. It warns on legacy template files from older versions and never deletes them. It reports errors, warnings, and info. Only errors make it exit with 1. It also checks inline and reference style links. A spec status can be Draft, Approved, or Done. Done is not a draft and gets no warning. Use `markflow doctor --strict` to fail the check on warnings too.
+- `markflow doctor` checks the docs layer for missing files, leftover placeholders, broken internal links, dead references, and specs missing from the index. It warns on legacy template files from older versions and never deletes them. It reports errors, warnings, and info. Only errors make it exit with 1. It also checks inline and reference style links. A spec status can be Draft, Approved, or Done. Done isn't a draft and gets no warning. Use `markflow doctor --strict` to fail the check on warnings too.
 - `markflow --help` shows the commands.
 - `markflow --version` shows the CLI version.
 
-Init reads a repo, then copies the base templates into it. It is non-interactive by default. It does not init a framework. It does not install app dependencies.
+Init reads a repo, then copies the base templates into it. It's non-interactive by default. It doesn't init a framework. It doesn't install app dependencies.
 
 If AGENTS.md already exists, init leaves it alone and prints a warning. Add the router lines from the template yourself.
 
 Init detects MCP servers from .mcp.json, mcp.json, .cursor/mcp.json, and .vscode/mcp.json at the root. It writes the server names into markflow/docs/ARCHITECTURE.md and stores them in markflow/.markflow.json.
 
-If markflow/.markflow.json is not valid JSON, init prints a clear error and exits with 1. An old marker with file hashes still reads fine. The hashes are ignored. Fix the file or delete it, then run init again.
+If markflow/.markflow.json isn't valid JSON, init prints a clear error and exits with 1. An old marker with file hashes still reads fine. The hashes are ignored. Fix the file or delete it, then run init again.
 
 In a new session in an old project, say resume. The resume workflow reads TASKS.md, runs doctor, and tells you where the project stopped.
 

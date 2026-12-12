@@ -299,7 +299,7 @@ describe("init", () => {
     await write(dir, "markflow/.markflow.json", '"hello"');
     const result = runCli(["init"], dir);
     assert.equal(result.status, 1);
-    assert.match(result.stdout, /not valid JSON/);
+    assert.match(result.stdout, /isn't valid JSON/);
     assert.ok(!result.stdout.includes("SyntaxError"));
     assert.ok(!result.stdout.includes("TypeError"));
   });
@@ -787,7 +787,7 @@ describe("doctor", () => {
     await write(
       dir,
       "markflow/specs/01-test.md",
-      "# Test spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\nWrite how you will test this feature. List the main cases.\n\n## Status\n\nDraft\n"
+      "# Test spec\n\n## Goal\n\nDo a thing.\n\n## Acceptance\n\nWrite how you'll test this feature. List the main cases.\n\n## Status\n\nDraft\n"
     );
     const index = await readFile(
       join(dir, "markflow/specs/index.md"),
@@ -1192,7 +1192,7 @@ describe("doctor", () => {
     await write(
       dir,
       "markflow/specs/01-test.md",
-      "# Test spec\n\n## Goal\n\n<!-- Write what this feature must do in one or two sentences. -->\n\n- [ ] TBD\n\n## Acceptance\n\n<!-- Write how you will test this feature. List the main cases. -->\n\n## Status\n\nDraft\n"
+      "# Test spec\n\n## Goal\n\n<!-- Write what this feature must do in one or two sentences. -->\n\n- [ ] TBD\n\n## Acceptance\n\n<!-- Write how you'll test this feature. List the main cases. -->\n\n## Status\n\nDraft\n"
     );
     const index = await readFile(
       join(dir, "markflow/specs/index.md"),
@@ -1283,7 +1283,7 @@ describe("doctor", () => {
     await write(dir, "markflow/.markflow.json", "not json{");
     const result = runCli(["doctor"], dir);
     assert.equal(result.status, 1);
-    assert.match(result.stdout, /not valid JSON/);
+    assert.match(result.stdout, /isn't valid JSON/);
     assert.ok(!result.stdout.includes("SyntaxError"));
     assert.ok(!result.stdout.includes("OK markflow/.markflow.json"));
     assert.ok(!result.stdout.includes("Doctor found 0 errors"));
@@ -1305,7 +1305,7 @@ describe("doctor", () => {
     const result = runCli(["doctor"], dir);
     assert.equal(result.status, 1);
     assert.match(result.stdout, /Missing markflow\/.markflow\.json/);
-    assert.ok(!result.stdout.includes("not valid JSON"));
+    assert.ok(!result.stdout.includes("isn't valid JSON"));
   });
 
   it("warns when ARCHITECTURE language differs from discovery", async (t) => {
@@ -1512,7 +1512,7 @@ describe("doctor", () => {
     await write(dir, "markflow/specs/index.md", index + "\n01-test.md\n");
     const result = runCli(["doctor"], dir);
     assert.equal(result.status, 0);
-    assert.ok(!result.stdout.includes("does not reference implementation"));
+    assert.ok(!result.stdout.includes("doesn't reference implementation"));
   });
 
   it("warns when the test does not name the implementation", async (t) => {
@@ -1538,7 +1538,7 @@ describe("doctor", () => {
     assert.equal(result.status, 0);
     assert.match(
       result.stdout,
-      /Test test\/tasks\.test\.js does not reference implementation in markflow\/specs\/01-test\.md/
+      /Test test\/tasks\.test\.js doesn't reference implementation in markflow\/specs\/01-test\.md/
     );
   });
 
@@ -1557,7 +1557,7 @@ describe("doctor", () => {
     await write(dir, "markflow/specs/index.md", index + "\n01-test.md\n");
     const result = runCli(["doctor"], dir);
     assert.equal(result.status, 0);
-    assert.ok(!result.stdout.includes("does not reference implementation"));
+    assert.ok(!result.stdout.includes("doesn't reference implementation"));
   });
 
   it("spec template adds no new TBD to a fresh init", async (t) => {
@@ -1884,7 +1884,7 @@ describe("parser", () => {
     await write(dir, "markflow/.markflow.json", "not json{");
     const result = runCli(["init"], dir);
     assert.equal(result.status, 1);
-    assert.match(result.stdout, /not valid JSON/);
+    assert.match(result.stdout, /isn't valid JSON/);
     assert.ok(!result.stdout.includes("SyntaxError"));
   });
 
@@ -1930,5 +1930,49 @@ describe("agents", () => {
     await assert.rejects(
       readFile(join(dir, ".github/copilot-instructions.md"), "utf8")
     );
+  });
+});
+
+describe("style", () => {
+  it("repo docs hold no banned cliche words", async () => {
+    const testDir = dirname(fileURLToPath(import.meta.url));
+    const repoRoot = join(testDir, "../../..");
+    const candidates = [
+      join(repoRoot, "README.md"),
+      join(repoRoot, "AGENTS.md"),
+      join(repoRoot, "docs"),
+      join(repoRoot, "templates"),
+      join(testDir, "../README.md"),
+      join(testDir, "../templates"),
+    ];
+    const banned = /\b(delv\w*|leverag\w*|seamless\w*|robust\w*|cutting edge)\b/i;
+    const hits = [];
+    async function scan(path) {
+      let info;
+      try {
+        info = await stat(path);
+      } catch {
+        return;
+      }
+      if (info.isDirectory()) {
+        for (const entry of await readdir(path, { withFileTypes: true })) {
+          await scan(join(path, entry.name));
+        }
+        return;
+      }
+      if (!path.endsWith(".md")) {
+        return;
+      }
+      const lines = (await readFile(path, "utf8")).split("\n");
+      lines.forEach((line, index) => {
+        if (banned.test(line) && !line.includes("Avoid words like delve")) {
+          hits.push(path + ":" + (index + 1) + " " + line.trim());
+        }
+      });
+    }
+    for (const candidate of candidates) {
+      await scan(candidate);
+    }
+    assert.deepEqual(hits, []);
   });
 });

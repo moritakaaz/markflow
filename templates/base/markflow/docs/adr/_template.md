@@ -2,7 +2,7 @@
 
 Purpose. This file is the template for a new architecture decision.
 Read when. You need to record a decision that affects architecture.
-Do not read when. You only fix a small bug. That does not need an ADR.
+Don't read when. You only fix a small bug. That doesn't need an ADR.
 
 ## Decision
 

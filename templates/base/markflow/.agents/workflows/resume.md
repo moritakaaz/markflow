@@ -2,7 +2,7 @@
 
 Purpose. This file is the SOP to start a new session in a project that already has Markflow.
 Read when. The PRD is already filled and you start a new session.
-Do not read when. The PRD is still the template. Use onboarding instead.
+Don't read when. The PRD is still the template. Use onboarding instead.
 
 ## Steps
 

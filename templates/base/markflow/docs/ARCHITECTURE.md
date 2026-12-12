@@ -2,7 +2,7 @@
 
 Purpose. This file explains the stack, the layout, and the flow of {{project_name}}.
 Read when. You pick a stack or decide where code goes.
-Do not read when. You need one feature detail. Open its spec instead.
+Don't read when. You need one feature detail. Open its spec instead.
 
 ## Detected stack
 
@@ -14,7 +14,7 @@ Do not read when. You need one feature detail. Open its spec instead.
 
 ## Layout
 
-<!-- markflow:instruction: Write where code lives. Write where tests live. Do not invent folders that do not exist yet. Mark planned folders as planned. -->
+<!-- markflow:instruction: Write where code lives. Write where tests live. Do not invent folders that don't exist yet. Mark planned folders as planned. -->
 
 ## Flow
 
@@ -33,7 +33,7 @@ Do not read when. You need one feature detail. Open its spec instead.
 
 ## MCP servers
 
-<!-- markflow:instruction: List the MCP servers this project uses. Write the name and what it is for. Do not write API keys here. Use env vars. -->
+<!-- markflow:instruction: List the MCP servers this project uses. Write the name and what it's for. Do not write API keys here. Use env vars. -->
 
 - TBD
 
@@ -51,7 +51,7 @@ Do not read when. You need one feature detail. Open its spec instead.
 
 ## Data and API
 
-This project does not need a separate data or API doc yet. When the schema or the endpoints grow past a short section here, write that doc and link it from this section.
+This project doesn't need a separate data or API doc yet. When the schema or the endpoints grow past a short section here, write that doc and link it from this section.
 
 ## Decisions
 

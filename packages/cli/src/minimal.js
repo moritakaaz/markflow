@@ -23,7 +23,7 @@ export const MINIMAL_REQUIRED = [
 
 // Templates can hold minimal and full blocks. Init keeps one
 // kind and drops the other, so a minimal project never points
-// at a file that init did not create.
+// at a file that init didn't create.
 export function renderVariant(text, minimal) {
   const drop = minimal ? "full" : "minimal";
   const keep = minimal ? "minimal" : "full";

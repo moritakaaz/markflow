@@ -20,7 +20,7 @@ const MANIFESTS = {
 };
 
 // Discovery records dependency names as written.
-// It does not map them to framework names.
+// It doesn't map them to framework names.
 
 function parsePackageDeps(text) {
   try {
@@ -117,7 +117,7 @@ async function collectMcpServers(root) {
         }
       }
     } catch {
-      // No file with this name, or it is not valid JSON.
+      // No file with this name, or it's not valid JSON.
     }
   }
   return servers;

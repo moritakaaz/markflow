@@ -2,7 +2,7 @@
 
 Purpose. This file is the template for a new feature spec.
 Read when. You create a new spec.
-Do not read when. You implement a spec that already exists. Open that spec instead.
+Don't read when. You implement a spec that already exists. Open that spec instead.
 
 ## Goal
 
@@ -20,13 +20,13 @@ Do not read when. You implement a spec that already exists. Open that spec inste
 
 ## Out of scope
 
-<!-- markflow:instruction: List what this feature will not do. -->
+<!-- markflow:instruction: List what this feature won't do. -->
 
 - TBD
 
 ## Acceptance
 
-<!-- markflow:instruction: Write how you will test this feature. List the main cases. -->
+<!-- markflow:instruction: Write how you'll test this feature. List the main cases. -->
 
 ## Implementation
 

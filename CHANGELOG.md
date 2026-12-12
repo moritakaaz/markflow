@@ -18,10 +18,11 @@ Breaking changes. Read this before you upgrade.
 - Remove per app docs for monorepos. Discovery still lists members in ARCHITECTURE.md.
 - Give AGENTS.md, the markflow README, and TASKS.md minimal and full variants. A minimal project names no file that init did not create.
 - Doctor errors on a dead reference. A path named in a router file must exist.
-- Doctor warns on legacy template files. It never deletes them. Delete them yourself when you are sure.
+- Doctor warns on legacy template files. It never deletes them. Delete them yourself when you're sure.
 - Sync is part of done. A Done line in TASKS.md means the docs match the code.
-- Add copy and paste prompts for handing a repo to an agent. They live in the README and in the template markflow README. One prompt sets Markflow up with no Node, for stacks that do not use Node.
-- Grow the CLI test suite to 132 tests
+- Add copy and paste prompts for handing a repo to an agent. They live in the README and in the template markflow README. One prompt sets Markflow up with no Node, for stacks that don't use Node.
+- Make the docs follow the style rules they teach. Contractions where they sound natural. A test fails on banned cliche words in the repo docs.
+- Grow the CLI test suite to 133 tests
 
 ## 0.7.0 - 2026-11-29
 

@@ -4,13 +4,13 @@
 
 A universal documentation-driven development system for humans and AI agents.
 
-Markflow is built for solo builders first. It helps one person keep project intent in Markdown. Small teams can use it too. It gives humans and AI agents the same source to work from. It does not build your app. It builds the docs, specs, and workflows around your app so work stays consistent.
+Markflow is built for solo builders first. It helps one person keep project intent in Markdown. Small teams can use it too. It gives humans and AI agents the same source to work from. It doesn't build your app. It builds the docs, specs, and workflows around your app so work stays consistent.
 
 ## What Markflow does
 
-Markflow adds a docs layer to a repo that already exists. It does not init a framework. It does not install dependencies for your app. It does not change your build setup.
+Markflow adds a docs layer to a repo that already exists. It doesn't init a framework. It doesn't install dependencies for your app. It doesn't change your build setup.
 
-It reads what is already in the repo. Then it creates a clear place for intent, decisions, specs, and tasks. Humans and AI agents can then work from the same place.
+It reads what's already in the repo. Then it creates a clear place for intent, decisions, specs, and tasks. Humans and AI agents can then work from the same place.
 
 ## How it works
 
@@ -25,7 +25,7 @@ flowchart TD
     F -->|Fail| C
 ```
 
-First, Markflow looks at the repo. It checks manifest files and configs to learn what stack you use. It marks what it cannot tell as TBD. It does not guess your architecture.
+First, Markflow looks at the repo. It checks manifest files and configs to learn what stack you use. It marks what it can't tell as TBD. It doesn't guess your architecture.
 
 Next, it creates a `markflow` folder and an `AGENTS.md` file in your repo. The `markflow` folder holds your PRD, architecture notes, specs, and tasks. The `AGENTS.md` file tells an AI agent where to start and what to read.
 
@@ -35,9 +35,9 @@ If a check fails, you go back to the Markdown first. You fix the spec or the cod
 
 ## Install
 
-Node is only for the CLI. Markflow itself is plain Markdown. If Node is not your stack, do not install it for this. Copy the templates by hand instead. See docs/MANUAL_SETUP.md. You lose stack detection and doctor. You keep the docs, the workflows, and the rules.
+Node is only for the CLI. Markflow itself is plain Markdown. If Node isn't your stack, don't install it for this. Copy the templates by hand instead. See docs/MANUAL_SETUP.md. You lose stack detection and doctor. You keep the docs, the workflows, and the rules.
 
-With Node 18 or newer, run this in your repo. It does not install app dependencies.
+With Node 18 or newer, run this in your repo. It doesn't install app dependencies.
 
 ```sh
 npx @moritakaaz/markflow init
@@ -65,7 +65,7 @@ Use `init --minimal` for a small project. It creates 7 files instead of 11. You 
 
 Run plain `init` later to upgrade to the full set. Files you already filled stay as they are.
 
-Skip Markflow for a one off script you will never open again.
+Skip Markflow for a one off script you'll never open again.
 
 ## Quick start
 
@@ -76,7 +76,7 @@ Skip Markflow for a one off script you will never open again.
 
 ## Say this to your agent
 
-You do not need to explain the project. Hand the agent your project repo link and one of these lines. AGENTS.md routes the agent to the PRD, the architecture, the tasks, and the active spec.
+You don't need to explain the project. Hand the agent your project repo link and one of these lines. AGENTS.md routes the agent to the PRD, the architecture, the tasks, and the active spec.
 
 A repo with no Markflow yet. The agent sets it up and interviews you once.
 
@@ -102,7 +102,7 @@ The same repo, when you want the agent to start work right away.
 Clone <your project repo link>, read AGENTS.md, resume, then do the next task in TASKS.md.
 ```
 
-One specific task. Sync and doctor are part of done, so you do not need to ask for them. Naming them once helps with an agent that skips the rules.
+One specific task. Sync and doctor are part of done, so you don't need to ask for them. Naming them once helps with an agent that skips the rules.
 
 ```text
 Read AGENTS.md, then <your task>. Follow the work levels, sync the docs, and run doctor before you call it done.
@@ -110,9 +110,9 @@ Read AGENTS.md, then <your task>. Follow the work levels, sync the docs, and run
 
 ## Doctor and verified specs
 
-Doctor checks the docs layer. It errors on missing files, leftover placeholders, broken links, and dead references. A dead reference is a path named in AGENTS.md, the markflow README, or TASKS.md that does not exist. Doctor warns on legacy files from older versions. It never deletes them.
+Doctor checks the docs layer. It errors on missing files, leftover placeholders, broken links, and dead references. A dead reference is a path named in AGENTS.md, the markflow README, or TASKS.md that doesn't exist. Doctor warns on legacy files from older versions. It never deletes them.
 
-A spec is verified when it is Done and it names implementation files that exist and test files that exist. Doctor counts verified specs in its Info line. Doctor cannot check that the code does what the spec says. A human or a review still has to read the code and the test.
+A spec is verified when it's Done and it names implementation files that exist and test files that exist. Doctor counts verified specs in its Info line. Doctor can't check that the code does what the spec says. A human or a review still has to read the code and the test.
 
 Sync is part of done. When code changes, update the docs that describe it and run doctor before you move a task to Done.
 
@@ -131,12 +131,12 @@ Markflow works without Node. The docs are plain Markdown. Copy the templates by 
 
 ## Core ideas
 
-- Markflow adapts to your project. Your project does not adapt to Markflow.
+- Markflow adapts to your project. Your project doesn't adapt to Markflow.
 - Markdown holds intent, requirements, and decisions. Code and tests show what the system actually does.
 - One method works across languages and frameworks. Adapters handle the differences per agent and per stack.
-- Work matches its size. A small bug fix does not need the same process as a large feature.
+- Work matches its size. A small bug fix doesn't need the same process as a large feature.
 - No file is overwritten without approval. Adoption can be step by step.
-- Every file must earn its place. No doc may point at a file that does not exist.
+- Every file must earn its place. No doc may point at a file that doesn't exist.
 - Sync is part of done. A Done line means the docs match the code.
 
 Read `docs/PRINCIPLES.md` for the full list.

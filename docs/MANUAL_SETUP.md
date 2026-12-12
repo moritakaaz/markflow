@@ -1,6 +1,6 @@
 # Manual setup
 
-This guide shows how to use Markflow without Node. Read it when you want the docs layer but you do not want to install Node or run the CLI. Node is not your stack. That is fine. The CLI is a helper, not the method.
+This guide shows how to use Markflow without Node. Read it when you want the docs layer but you don't want to install Node or run the CLI. Node isn't your stack. That's fine. The CLI is a helper, not the method.
 
 ## Say this to your agent
 
@@ -14,7 +14,7 @@ Clone <your project repo link>. Then clone https://github.com/moritakaaz/markflo
 
 1. Get the templates. Clone the repo or download the latest release zip from GitHub.
 2. Copy AGENTS.md from templates/base to your project root. If your project already has AGENTS.md, merge the two files by hand.
-3. Copy the markflow folder from templates/base to your project root. That is the full set of 11 files. For the minimal set of 7 files, copy only the markflow README, TASKS.md, docs/PRD.md, docs/ARCHITECTURE.md, and the specs folder.
+3. Copy the markflow folder from templates/base to your project root. That's the full set of 11 files. For the minimal set of 7 files, copy only the markflow README, TASKS.md, docs/PRD.md, docs/ARCHITECTURE.md, and the specs folder.
 4. Replace every {{project_name}} in AGENTS.md and in the markflow folder with your project name. Use find and replace in your editor.
 5. Remove the variant markers by hand. Delete each block between the minimal markers. Then delete the full marker lines and keep the text between them. For the minimal set, do the reverse.
 6. Fill in the docs. Start with PRD.md, then ARCHITECTURE.md. Pick your first tasks in TASKS.md.
@@ -37,7 +37,7 @@ alwaysApply: true
 
 ## What you miss without the CLI
 
-Init does not detect your stack, so fill ARCHITECTURE.md by hand. Doctor needs Node, so run this checklist by hand instead. It covers the checks that matter most.
+Init doesn't detect your stack, so fill ARCHITECTURE.md by hand. Doctor needs Node, so run this checklist by hand instead. It covers the checks that matter most.
 
 - These files exist. AGENTS.md, markflow/README.md, markflow/TASKS.md, markflow/docs/PRD.md, markflow/docs/ARCHITECTURE.md, and markflow/specs/index.md.
 - No {{project_name}} is left in any file.
@@ -50,4 +50,4 @@ Nothing restores a missing file for you, so copy it from the templates by hand. 
 
 ## Later
 
-If you install Node later, run npx @moritakaaz/markflow init in the same project. Init never overwrites your files. It only adds what is missing.
+If you install Node later, run npx @moritakaaz/markflow init in the same project. Init never overwrites your files. It only adds what's missing.

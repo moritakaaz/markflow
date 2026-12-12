@@ -1,6 +1,6 @@
 // Doctor checks a repo for missing Markflow files.
 // It reports errors, warnings, and info.
-// Errors fail the check. Warnings and info do not.
+// Errors fail the check. Warnings and info don't.
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { findTemplatesDir } from "./templates.js";
@@ -88,13 +88,13 @@ async function walk(dir, out) {
 
 // First sentence of each fill-in instruction in the templates.
 // The full lines live inside HTML comments in the templates.
-// A doc that still shows one of these as visible text was not filled in.
+// A doc that still shows one of these as visible text wasn't filled in.
 const INSTRUCTIONS = [
   "Write one short paragraph.",
   "List the main users.",
   "List the core features.",
-  "List what this project will not do.",
-  "Write how you will know this project works.",
+  "List what this project won't do.",
+  "Write how you'll know this project works.",
   "Write what discovery found.",
   "Write where code lives.",
   "Write how a request or a job moves through the system.",
@@ -105,8 +105,8 @@ const INSTRUCTIONS = [
   "Write what this feature must do in one or two sentences.",
   "Write who uses this feature.",
   "List what must be true when this feature is done.",
-  "List what this feature will not do.",
-  "Write how you will test this feature.",
+  "List what this feature won't do.",
+  "Write how you'll test this feature.",
   "Write the decision in one sentence.",
   "Write why this decision was needed.",
   "List the options you considered.",
@@ -115,7 +115,7 @@ const INSTRUCTIONS = [
   "Move a finished line here from Active.",
 ];
 
-// Remove HTML comments, so hidden instructions do not count as visible text.
+// Remove HTML comments, so hidden instructions don't count as visible text.
 function stripComments(text) {
   return text.replace(/<!--[\s\S]*?-->/g, "");
 }
@@ -139,7 +139,7 @@ function sectionLines(text, heading) {
 
 // A line looks like a path when it starts with a letter, a dot, or a
 // slash, and it holds a slash or ends with a code or test extension.
-// A plain sentence or a command such as npm test is not a path.
+// A plain sentence or a command such as npm test isn't a path.
 const PATH_EXTS = [
   ".js",
   ".ts",
@@ -302,7 +302,7 @@ export async function runDoctor(options) {
       Array.isArray(marker)
     ) {
       console.log(
-        "Error markflow/.markflow.json is not valid JSON. Fix the file or delete it, then run init again."
+        "Error markflow/.markflow.json isn't valid JSON. Fix the file or delete it, then run init again."
       );
       errors.push("markflow/.markflow.json");
       marker = null;
@@ -333,7 +333,7 @@ export async function runDoctor(options) {
       console.log(
         "Warning Legacy file " +
           rel +
-          ". Markflow no longer creates it. Delete it when you are sure."
+          ". Markflow no longer creates it. Delete it when you're sure."
       );
       warnings.push(rel);
     } catch {
@@ -417,7 +417,7 @@ export async function runDoctor(options) {
       }
     }
     // The keyword rule and the sources rule name TBD as a word,
-    // so they are not real TBD marks. Skip those lines when counting.
+    // so they aren't real TBD marks. Skip those lines when counting.
     const counted = visible
       .split("\n")
       .filter(
@@ -577,7 +577,7 @@ export async function runDoctor(options) {
     return false;
   }
   // Check one spec file against its index.
-  // Returns whether the spec is Draft and whether it is verified.
+  // Returns whether the spec is Draft and whether it's verified.
   async function checkSpec(file, indexText) {
     const name = file.split("/").pop();
     const text = await readFile(file, "utf8");
@@ -660,7 +660,7 @@ export async function runDoctor(options) {
         }
       }
       // Traceability. A listed code or test file must exist on disk.
-      // Empty sections warn nothing. Lines that are not paths are skipped.
+      // Empty sections warn nothing. Lines that aren't paths are skipped.
       for (const [heading, label] of [
         ["Implementation", "Implementation file missing in "],
         ["Tests", "Test file missing in "],
@@ -734,7 +734,7 @@ export async function runDoctor(options) {
               console.log(
                 "Warning Test " +
                   testPath +
-                  " does not reference implementation in " +
+                  " doesn't reference implementation in " +
                   rel
               );
               warnings.push(rel);
@@ -765,7 +765,7 @@ export async function runDoctor(options) {
           warnings.push(rel);
         }
       }
-    // A spec is verified when it is Done and both sections
+    // A spec is verified when it's Done and both sections
     // list at least one file that exists on disk.
     let verified = false;
     if (specStatus === "Done") {
