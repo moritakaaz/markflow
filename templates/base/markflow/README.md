@@ -30,14 +30,14 @@ Onboarding and resume are not leveled. Onboarding starts a new project. Resume s
 
 ## Say this to your agent
 
-Hand a new agent the repo link and one of these lines. It reads AGENTS.md first and finds the rest itself.
+Hand a new agent your project repo link and one of these lines. It reads AGENTS.md first and finds the rest itself.
 
 ```text
-Clone <repo link>, read AGENTS.md, then resume. Tell me where the project stopped and what the next task is.
+Clone <your project repo link>, read AGENTS.md, then resume. Tell me where the project stopped and what the next task is.
 ```
 
 ```text
-Clone <repo link>, read AGENTS.md, resume, then do the next task in TASKS.md.
+Clone <your project repo link>, read AGENTS.md, resume, then do the next task in TASKS.md.
 ```
 
 ```text

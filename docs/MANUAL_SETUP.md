@@ -4,10 +4,10 @@ This guide shows how to use Markflow without Node. Read it when you want the doc
 
 ## Say this to your agent
 
-An agent can do this setup for you. Paste this line with your repo link.
+An agent can do this setup for you. Paste this line with your project repo link.
 
 ```text
-Clone <repo link>. Then clone https://github.com/moritakaaz/markflow into a temp folder and follow its docs/MANUAL_SETUP.md for the minimal set. Replace the placeholders, remove the variant markers, read AGENTS.md, then start onboarding. Ask me one question at a time. Do not install Node.
+Clone <your project repo link>. Then clone https://github.com/moritakaaz/markflow into a temp folder and follow its docs/MANUAL_SETUP.md for the minimal set. Replace the placeholders, remove the variant markers, read AGENTS.md, then start onboarding. Ask me one question at a time. Do not install Node.
 ```
 
 ## Copy the templates
