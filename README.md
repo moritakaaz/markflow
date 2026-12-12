@@ -12,6 +12,14 @@ Markflow adds a docs layer to a repo that already exists. It doesn't init a fram
 
 It reads what's already in the repo. Then it creates a clear place for intent, decisions, specs, and tasks. Humans and AI agents can then work from the same place.
 
+## Own what you ship
+
+Markflow doesn't make you a programmer. It won't save you if you don't understand what you're building.
+
+If you can't explain what your code does, you can't own what it breaks. Vibe coding without fundamentals isn't building. It's gambling with other people's time, data, and money.
+
+AI slop is still your slop. Learn the fundamentals, review the work, or don't ship the damn thing.
+
 ## How it works
 
 ```mermaid
