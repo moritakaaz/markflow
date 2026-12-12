@@ -28,6 +28,22 @@ Work has three levels. Pick the level by scope and risk.
 
 Onboarding and resume are not leveled. Onboarding starts a new project. Resume starts a new session.
 
+## Say this to your agent
+
+Hand a new agent the repo link and one of these lines. It reads AGENTS.md first and finds the rest itself.
+
+```text
+Clone <repo link>, read AGENTS.md, then resume. Tell me where the project stopped and what the next task is.
+```
+
+```text
+Clone <repo link>, read AGENTS.md, resume, then do the next task in TASKS.md.
+```
+
+```text
+Read AGENTS.md, then <your task>. Follow the work levels, sync the docs, and run doctor before you call it done.
+```
+
 ## Sync is part of done
 
 When code changes, update the docs that describe it. Run doctor. Only then move the task to Done in `TASKS.md`.

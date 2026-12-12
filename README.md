@@ -72,6 +72,34 @@ Skip Markflow for a one off script you will never open again.
 3. Write your first spec in `markflow/specs` and list it in `markflow/specs/index.md`.
 4. Run doctor to check the docs, then start coding from the approved spec.
 
+## Say this to your agent
+
+You do not need to explain the project. Hand the agent the repo link and one of these lines. AGENTS.md routes the agent to the PRD, the architecture, the tasks, and the active spec.
+
+A repo with no Markflow yet. The agent sets it up and interviews you once.
+
+```text
+Clone <repo link>, run npx @moritakaaz/markflow init --minimal, read AGENTS.md, then start onboarding. Ask me one question at a time.
+```
+
+A repo that already uses Markflow, in a new session. The agent reports where work stopped and waits.
+
+```text
+Clone <repo link>, read AGENTS.md, then resume. Tell me where the project stopped and what the next task is.
+```
+
+The same repo, when you want the agent to start work right away.
+
+```text
+Clone <repo link>, read AGENTS.md, resume, then do the next task in TASKS.md.
+```
+
+One specific task. Sync and doctor are part of done, so you do not need to ask for them. Naming them once helps with an agent that skips the rules.
+
+```text
+Read AGENTS.md, then <your task>. Follow the work levels, sync the docs, and run doctor before you call it done.
+```
+
 ## Doctor and verified specs
 
 Doctor checks the docs layer. It errors on missing files, leftover placeholders, broken links, and dead references. A dead reference is a path named in AGENTS.md, the markflow README, or TASKS.md that does not exist. Doctor warns on legacy files from older versions. It never deletes them.

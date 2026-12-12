@@ -20,6 +20,7 @@ Breaking changes. Read this before you upgrade.
 - Doctor errors on a dead reference. A path named in a router file must exist.
 - Doctor warns on legacy template files. It never deletes them. Delete them yourself when you are sure.
 - Sync is part of done. A Done line in TASKS.md means the docs match the code.
+- Add copy and paste prompts for handing a repo to an agent. They live in the README and in the template markflow README.
 - Grow the CLI test suite to 132 tests
 
 ## 0.7.0 - 2026-11-29
