@@ -58,6 +58,9 @@ Run these in your repo after install. See packages/cli/README.md for the full li
 ```sh
 npx @moritakaaz/markflow init
 npx @moritakaaz/markflow doctor
+npx @moritakaaz/markflow spec new "Login page" --from-diff
+npx @moritakaaz/markflow check-changes --staged
+npx @moritakaaz/markflow hook install
 npx @moritakaaz/markflow --help
 ```
 
@@ -127,11 +130,21 @@ Sync is part of done. When code changes, update the docs that describe it and ru
 You can run doctor in CI. This example uses GitHub Actions.
 
 ```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
 - uses: actions/setup-node@v4
   with:
     node-version: 22
 - run: npx @moritakaaz/markflow doctor
+- run: npx @moritakaaz/markflow check-changes --base origin/master
 ```
+
+Check-changes fails when code changed and no spec changed. It catches the case doctor can't see. The docs look fine, but nobody wrote the spec. A change that needs no spec can say so with [skip-spec] in the commit message.
+
+On your own machine, run hook install once. The pre-commit hook runs doctor and the staged check before a commit lands. It never overwrites a hook you already have.
+
+Spec new starts the next numbered spec and adds its index row. With --from-diff it fills Implementation and Tests from the files you changed. You still write the goal and the reasons. The machine only lists files.
 
 ## Without Node
 

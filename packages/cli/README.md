@@ -14,6 +14,9 @@ Install it with npx @moritakaaz/markflow init. Then run one of these commands. A
 - `markflow init --minimal` creates only PRD, ARCHITECTURE, one spec, and TASKS, plus AGENTS.md and the markflow README. Doctor checks only those files in a minimal project. Run plain `markflow init` later to add the rest.
 - `markflow init --agent claude` also creates CLAUDE.md. Use `--agent codex` for Codex, which reads AGENTS.md. Use `--agent cursor` for .cursor/rules/markflow.mdc. Use `--agent copilot` for .github/copilot-instructions.md.
 - `markflow doctor` checks the docs layer for missing files, leftover placeholders, broken internal links, dead references, and specs missing from the index. It warns on legacy template files from older versions and never deletes them. It reports errors, warnings, and info. Only errors make it exit with 1. It also checks inline and reference style links. A spec status can be Draft, Approved, or Done. Done isn't a draft and gets no warning. Use `markflow doctor --strict` to fail the check on warnings too.
+- `markflow check-changes --base origin/master` fails when code changed and no spec in markflow/specs changed. Use --staged before a commit. Add [skip-spec] to the commit message for a change that needs no spec.
+- `markflow spec new "Login page" --from-diff` creates the next numbered spec, fills Implementation and Tests from changed files, and adds the index row.
+- `markflow hook install` writes a pre-commit hook that runs doctor and check-changes --staged. It refuses to overwrite an existing hook. Use --force only when you mean it.
 - `markflow --help` shows the commands.
 - `markflow --version` shows the CLI version.
 
