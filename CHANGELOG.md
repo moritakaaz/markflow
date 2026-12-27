@@ -2,11 +2,12 @@
 
 All notable changes to Markflow will be noted here. The format is simple. Newest version goes on top.
 
-## Unreleased
+## 0.9.0 - 2026-12-28
 
 - Add check-changes. Code that changed with no spec change now fails in CI and before a commit. Use [skip-spec] for a change that needs no spec.
 - Add spec new with --from-diff. It numbers the spec, fills Implementation and Tests from changed files, and adds the index row.
 - Add hook install. The pre-commit hook runs doctor and the staged spec check. It never overwrites an existing hook without --force.
+- Grow the CLI test suite to 139 tests
 
 ## 0.8.0 - 2026-12-12
 
