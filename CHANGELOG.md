@@ -2,6 +2,10 @@
 
 All notable changes to Markflow will be noted here. The format is simple. Newest version goes on top.
 
+## 0.9.1 - 2026-12-28
+
+- Fix npm package metadata. The package page now shows the README, keywords, repository, and homepage.
+
 ## 0.9.0 - 2026-12-28
 
 - Add check-changes. Code that changed with no spec change now fails in CI and before a commit. Use [skip-spec] for a change that needs no spec.

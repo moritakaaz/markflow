@@ -286,7 +286,7 @@ describe("init", () => {
     const after = JSON.parse(
       await readFile(join(dir, "markflow/.markflow.json"), "utf8")
     );
-    assert.equal(after.version, "0.9.0");
+    assert.equal(after.version, "0.9.1");
     assert.equal(after.files, undefined);
     assert.equal(after.rootFiles, undefined);
     assert.equal(after.methodology, undefined);
@@ -1875,7 +1875,7 @@ describe("parser", () => {
     const dir = await tempDir(t);
     const result = runCli(["--version"], dir);
     assert.equal(result.status, 0);
-    assert.equal(result.stdout.trim(), "0.9.0");
+    assert.equal(result.stdout.trim(), "0.9.1");
   });
 
   it("corrupt marker fails init with a clear error", async (t) => {

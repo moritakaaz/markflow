@@ -1,6 +1,6 @@
-# CLI
+# Markflow
 
-This folder holds the Markflow command line tool. Read it when you work on the init command.
+A living documentation layer for AI coding agents. Markflow creates specs, tasks, and architecture docs in your repo, and its doctor checks that the docs stay in sync with the code.
 
 ## Tests
 

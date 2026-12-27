@@ -2,7 +2,7 @@
   "bin": {
     "markflow": "./src/index.js"
   },
-  "description": "Create a Markflow docs layer in a repo.",
+  "description": "A living documentation layer for AI coding agents: specs, tasks, and a doctor that keeps docs in sync with code.",
   "engines": {
     "node": ">=18"
   },
@@ -19,5 +19,27 @@
     "test": "node --test"
   },
   "type": "module",
-  "version": "0.9.0"
+  "version": "0.9.1",
+  "keywords": [
+    "ai-agents",
+    "documentation",
+    "specs",
+    "coding-agent",
+    "claude",
+    "codex",
+    "cursor",
+    "docs",
+    "workflow"
+  ],
+  "homepage": "https://github.com/moritakaaz/markflow#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moritakaaz/markflow.git",
+    "directory": "packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/moritakaaz/markflow/issues"
+  },
+  "author": "moritakaaz",
+  "readme": "README.md"
 }
