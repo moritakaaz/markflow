@@ -10,6 +10,7 @@ import { discover } from "./discover.js";
 import { AGENTS } from "./agents.js";
 import { findTemplatesDir } from "./templates.js";
 import { MINIMAL_FILES, renderVariant } from "./minimal.js";
+import { runHookInstall } from "./hook.js";
 
 // True when any minimal file lives under this dir.
 function underFilter(filter, dirRel) {
@@ -259,5 +260,9 @@ export async function runInit(options) {
   } else {
     console.log("markflow folder already exists.");
   }
+  // Install the pre-commit guard so specs can't be forgotten,
+  // even in projects without CI. Silent when there's no git repo
+  // or a hook already exists.
+  await runHookInstall({ target, quiet: true });
   return { ...context, agent, copied: created, nextStep, minimal };
 }

@@ -8,6 +8,7 @@ import { runDoctor } from "./doctor.js";
 import { runHookInstall } from "./hook.js";
 import { runInit } from "./init.js";
 import { runSpecNew } from "./spec.js";
+import { runSync } from "./sync.js";
 
 const HELP = [
   "Usage",
@@ -15,6 +16,7 @@ const HELP = [
   "  markflow doctor [--strict]",
   "  markflow check-changes [--base <ref>] [--head <ref>] [--staged]",
   "  markflow spec new \"Title\" [--from-diff] [--base <ref>] [--staged]",
+  "  markflow sync [\"Title\"] [--base <ref>] [--staged]",
   "  markflow hook install [--force]",
   "  markflow --help",
   "  markflow --version",
@@ -85,6 +87,22 @@ if (args.length === 0) {
   const result = await runSpecNew({
     title,
     fromDiff: args.includes("--from-diff"),
+    base: flagValue(args, "--base"),
+    staged: args.includes("--staged"),
+  });
+  process.exitCode = result.ok ? 0 : 1;
+} else if (args[0] === "sync") {
+  const rest = args.slice(1);
+  const words = [];
+  for (let i = 0; i < rest.length; i += 1) {
+    if (rest[i] === "--base" || rest[i] === "--head") {
+      i += 1;
+    } else if (!rest[i].startsWith("--")) {
+      words.push(rest[i]);
+    }
+  }
+  const result = await runSync({
+    title: words.join(" "),
     base: flagValue(args, "--base"),
     staged: args.includes("--staged"),
   });

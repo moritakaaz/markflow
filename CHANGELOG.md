@@ -2,6 +2,11 @@
 
 All notable changes to Markflow will be noted here. The format is simple. Newest version goes on top.
 
+## 0.10.0 - 2026-12-29
+
+- Add sync. It creates the next spec from the current diff, titles it from the last commit, marks it Done, and adds the TASKS Done line. You still write Goal and Acceptance, because the reason for a change can't be read from a diff.
+- Init now installs the pre-commit hook by itself when the project is a git repo. Projects without CI still get the guard.
+
 ## 0.9.1 - 2026-12-28
 
 - Fix npm package metadata. The package page now shows the README, keywords, repository, and homepage.

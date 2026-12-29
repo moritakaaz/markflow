@@ -28,7 +28,9 @@ export async function runHookInstall(options = {}) {
       gitDir = resolve(root, match[1].trim());
     }
   } catch {
-    console.log("Error hook install needs a git repo.");
+    if (!options.quiet) {
+      console.log("Error hook install needs a git repo.");
+    }
     return { ok: false };
   }
   const hookPath = join(gitDir, "hooks", "pre-commit");

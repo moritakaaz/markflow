@@ -60,6 +60,7 @@ npx @moritakaaz/markflow init
 npx @moritakaaz/markflow doctor
 npx @moritakaaz/markflow spec new "Login page" --from-diff
 npx @moritakaaz/markflow check-changes --staged
+npx @moritakaaz/markflow sync
 npx @moritakaaz/markflow hook install
 npx @moritakaaz/markflow --help
 ```
